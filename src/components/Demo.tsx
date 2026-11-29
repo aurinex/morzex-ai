@@ -132,7 +132,14 @@ export function Demo() {
 
           <div className="mt-4 overflow-hidden rounded-md border border-border bg-bg-deep">
             {job?.image ? (
-              <img src={job.image} alt={job.product} className="aspect-[3/4] w-full object-cover" />
+              <>
+                <img src={job.image} alt={job.product} className="aspect-[3/4] w-full object-cover" />
+                {job.cached && (
+                  <p className="border-t border-border bg-surface-2 px-3 py-1.5 text-[11px] text-fg-subtle">
+                    Провайдер не ответил — показан похожий результат из кэша
+                  </p>
+                )}
+              </>
             ) : (
               <div className="relative grid aspect-[3/4] place-items-center px-6 text-center">
                 <img src="/img/s01.webp" alt="Пример результата" className="absolute inset-0 size-full object-cover opacity-25" />

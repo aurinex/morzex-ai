@@ -58,6 +58,7 @@ export interface DemoStatus {
   job_id: string;
   status: "running" | "done" | "failed";
   image: string;
+  cached: boolean;
   product: string;
   error: string;
   progress: number;

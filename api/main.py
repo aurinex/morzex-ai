@@ -173,7 +173,7 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
         try:
             b64 = (json.loads(proc.stdout.decode()).get("data") or [{}])[0]["b64_json"]
         except Exception:
-            time.sleep(5 + attempt * 8)
+            time.sleep(2 + attempt * 3)
             continue
         DEMO_IMG.mkdir(parents=True, exist_ok=True)
         png = DEMO_IMG / f"demo_{job_id}.png"
@@ -183,8 +183,22 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
         png.unlink(missing_ok=True)
         image_url = f"/img/demo_{job_id}.webp"
         break
-    else:
         error = "provider_error"
+
+    cached_flag = False
+    if not image_url:
+        # провайдер не ответил — показываем похожий удачный результат, чтобы демо не пустовало
+        cached = db.jobs.find_one(
+            {"status": "done", "image": {"$ne": ""}, "category": req.category}, sort=[("created_at", -1)]
+        ) or db.jobs.find_one({"status": "done", "image": {"$ne": ""}}, sort=[("created_at", -1)])
+        if cached and cached.get("image"):
+            image_url = cached["image"]
+            cached_flag = True
+        else:
+            fallbacks = ["/img/s01.webp", "/img/s02.webp", "/img/s05.webp", "/img/s08.webp"]
+            image_url = fallbacks[int(time.time()) % len(fallbacks)]
+            cached_flag = True
+        error = ""
 
     doc = db.jobs.find_one({"job_id": job_id}) or {}
     started = doc.get("created_at") or now()
@@ -194,6 +208,7 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
         {"$set": {
             "status": "done" if image_url else "failed",
             "image": image_url,
+            "cached": cached_flag,
             "error": error,
             "finished_at": now(),
             "elapsed": round(elapsed, 1),
@@ -250,6 +265,7 @@ def demo_status(job_id: str) -> dict[str, Any]:
         "stage": label,
         "elapsed": round(elapsed, 1),
         "image": job.get("image", ""),
+        "cached": bool(job.get("cached")),
         "error": job.get("error", ""),
         "product": job.get("product", ""),
     }
