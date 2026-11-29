@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { IconBolt, IconDownload, IconPlayerPlay, IconRefresh } from "@tabler/icons-react";
+import { IconBolt, IconDownload, IconPlayerPlay, IconRefresh, IconUpload } from "@tabler/icons-react";
 import { api, type DemoStatus, type StyleGroup } from "@/lib/api";
 
 const CATEGORIES = [
@@ -14,8 +14,13 @@ const CATEGORIES = [
   ["other", "Другое"],
 ];
 
+const USED_KEY = "vitrina-demo-used";
+
 export function Demo() {
   const [product, setProduct] = useState("");
+  const [photo, setPhoto] = useState<string>("");
+  const [photoName, setPhotoName] = useState("");
+  const [used, setUsed] = useState<boolean>(() => localStorage.getItem(USED_KEY) === "1");
   const [category, setCategory] = useState("auto");
   const [style, setStyle] = useState("");
   const [groups, setGroups] = useState<StyleGroup[]>([]);
@@ -47,13 +52,39 @@ export function Demo() {
     }, 1500);
   };
 
+  const pickPhoto = async (file?: File | null) => {
+    if (!file) { setPhoto(""); setPhotoName(""); return; }
+    if (!file.type.startsWith("image/")) return toast.error("Нужна картинка");
+    const dataUrl = await new Promise<string>((resolve) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result));
+      fr.readAsDataURL(file);
+    });
+    // сжимаем до 1024 px по длинной стороне, чтобы не гонять 5 МБ
+    const img = await new Promise<HTMLImageElement>((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.src = dataUrl;
+    });
+    const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+    setPhoto(canvas.toDataURL("image/jpeg", 0.88));
+    setPhotoName(file.name);
+  };
+
   const start = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (product.trim().length < 2) return toast.error("Напишите название товара");
+    if (used) return;
+    if (product.trim().length < 2) return toast.error(photo ? "Опишите товар" : "Напишите название товара");
     setBusy(true);
     setJob(null);
     try {
-      const r = await api.demo({ product: product.trim(), category, style });
+      const r = await api.demo({ product: product.trim(), category, style, image_b64: photo || undefined });
+      localStorage.setItem(USED_KEY, "1");
+      setUsed(true);
       poll(r.job_id);
     } catch (err) {
       setBusy(false);
@@ -85,12 +116,25 @@ export function Demo() {
           </ul>
 
           <form onSubmit={start} className="mt-7 space-y-3">
-            <input
-              value={product}
-              onChange={(e) => setProduct(e.target.value)}
-              placeholder="Например: Кроссовки белые"
-              className="h-11 w-full rounded-sm border border-border bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none"
-            />
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <input
+                value={product}
+                onChange={(e) => setProduct(e.target.value)}
+                placeholder={photo ? "Описание: белые кожаные кроссовки на белой подошве" : "Например: Кроссовки белые"}
+                className="h-11 w-full rounded-sm border border-border bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none"
+              />
+              <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-border bg-surface px-3 text-[13px] text-fg-muted transition-colors hover:border-border-strong hover:text-fg">
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
+                <><IconUpload size={15} /> {photoName ? "Заменить" : "Загрузить фото"}</>
+              </label>
+            </div>
+            {photo && (
+              <div className="flex items-center gap-3 rounded-sm border border-border bg-surface-2 p-2">
+                <img src={photo} alt="Ваше фото" className="size-12 rounded-sm object-cover" />
+                <p className="min-w-0 flex-1 truncate text-[12px] text-fg-muted">{photoName}</p>
+                <button type="button" onClick={() => pickPhoto(null)} className="text-[12px] text-fg-subtle hover:text-fg">Убрать</button>
+              </div>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <select value={category} onChange={(e) => setCategory(e.target.value)}
                 className="h-11 w-full rounded-sm border border-border bg-surface px-3 text-[14px] text-fg focus:border-accent-line focus:outline-none">
@@ -106,9 +150,15 @@ export function Demo() {
                 ))}
               </select>
             </div>
-            <button disabled={busy} className="btn btn-primary w-full disabled:opacity-60">
-              {busy ? <><IconRefresh size={16} className="animate-spin" /> Генерируем…</> : <><IconPlayerPlay size={16} /> Запустить демо</>}
+            <button disabled={busy || used} className="btn btn-primary w-full disabled:opacity-50">
+              {busy ? <><IconRefresh size={16} className="animate-spin" /> Генерируем…</> : used ? <>Демо уже использовано</> : <><IconPlayerPlay size={16} /> Запустить демо</>}
             </button>
+            {used && (
+              <div className="space-y-2">
+                <p className="text-[12px] text-fg-subtle">Одно демо на браузер — так очередь не забивается.</p>
+                <a href="#cta" className="btn btn-ghost w-full">Создать полный комплект</a>
+              </div>
+            )}
           </form>
 
           <p className="mt-3 text-[12px] text-fg-subtle">

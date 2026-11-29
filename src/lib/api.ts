@@ -98,7 +98,7 @@ export const api = {
     return (await res.json()) as { ok: boolean; id: string };
   },
 
-  demo: async (payload: { product: string; category: string; style?: string }) => {
+  demo: async (payload: { product: string; category: string; style?: string; image_b64?: string }) => {
     const res = await fetch("/api/demo", {
       method: "POST",
       headers: { "content-type": "application/json" },

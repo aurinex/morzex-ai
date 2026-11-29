@@ -118,9 +118,10 @@ def create_lead(lead: Lead) -> dict[str, Any]:
 
 
 class DemoRequest(BaseModel):
-    product: str = Field(min_length=2, max_length=120)
+    product: str = Field(min_length=2, max_length=400)
     category: str = Field(default="other", max_length=60)
     style: str = Field(default="", max_length=40)
+    image_b64: str | None = Field(default=None, max_length=6_000_000)
 
 
 DEMO_IMG = Path(__file__).resolve().parent.parent / "public" / "img"
@@ -159,50 +160,71 @@ def demo_prompt(req: DemoRequest) -> str:
 
 def demo_worker(job_id: str, req: DemoRequest) -> None:
     prompt = demo_prompt(req)
+    key = DEMO_KEY_FILE.read_text().strip() if DEMO_KEY_FILE.exists() else os.getenv("MARKETLLM_KEY", "")
     image_url = ""
     error = ""
-    key = DEMO_KEY_FILE.read_text().strip() if DEMO_KEY_FILE.exists() else os.getenv("MARKETLLM_KEY", "")
-    payload = json.dumps({"model": "gpt-image-2.6-flare", "prompt": prompt, "n": 1, "size": "1024x1536"})
-    for attempt in range(4):
-        proc = subprocess.run(
-            ["curl", "-s", "-m", "220", "-H", f"Authorization: Bearer ***",
-             "-H", "Content-Type: application/json", "-d", payload,
-             "https://api.marketllmapi.ru/v1/images/generations"],
-            capture_output=True,
-        )
+
+    ref_path: Path | None = None
+    if req.image_b64:
         try:
-            b64 = (json.loads(proc.stdout.decode()).get("data") or [{}])[0]["b64_json"]
+            raw = req.image_b64.split(",", 1)[-1]
+            ref_path = Path(f"/tmp/vitrina_ref_{job_id}.png")
+            ref_path.write_bytes(base64.b64decode(raw))
+            prompt += (
+                "\nФОТО ТОВАРА загружено: используй именно его, сохрани форму, цвет и детали без изменений, "
+                "меняй только окружение и добавляй графику вокруг."
+            )
         except Exception:
-            time.sleep(2 + attempt * 3)
-            continue
-        DEMO_IMG.mkdir(parents=True, exist_ok=True)
-        png = DEMO_IMG / f"demo_{job_id}.png"
-        png.write_bytes(base64.b64decode(b64))
-        from PIL import Image  # локально, чтобы не тянуть импорт на старте
-        Image.open(png).convert("RGB").save(DEMO_IMG / f"demo_{job_id}.webp", "WEBP", quality=86, method=6)
-        png.unlink(missing_ok=True)
-        image_url = f"/img/demo_{job_id}.webp"
-        break
-        error = "provider_error"
+            ref_path = None
+
+    payload = json.dumps({"model": "gpt-image-2.6-flare", "prompt": prompt, "n": 1, "size": "1024x1536"})
+    attempts = 1 if ref_path else 2
+    try:
+        for attempt in range(attempts):
+            if ref_path and ref_path.exists():
+                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer {key}",
+                       "-F", "model=gpt-image-2.6-flare", "-F", f"image=@{ref_path}",
+                       "-F", f"prompt={prompt}", "-F", "size=1024x1536",
+                       "https://api.marketllmapi.ru/v1/images/edits"]
+            else:
+                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer {key}",
+                       "-H", "Content-Type: application/json", "-d", payload,
+                       "https://api.marketllmapi.ru/v1/images/generations"]
+            proc = subprocess.run(cmd, capture_output=True)
+            try:
+                b64 = (json.loads(proc.stdout.decode()).get("data") or [{}])[0]["b64_json"]
+            except Exception:
+                time.sleep(2 + attempt * 3)
+                continue
+            DEMO_IMG.mkdir(parents=True, exist_ok=True)
+            png = DEMO_IMG / f"demo_{job_id}.png"
+            png.write_bytes(base64.b64decode(b64))
+            from PIL import Image
+            Image.open(png).convert("RGB").save(DEMO_IMG / f"demo_{job_id}.webp", "WEBP", quality=86, method=6)
+            png.unlink(missing_ok=True)
+            image_url = f"/img/demo_{job_id}.webp"
+            break
+    except Exception as exc:  # noqa: BLE001
+        error = f"worker_error: {type(exc).__name__}"
+    finally:
+        if ref_path and ref_path.exists():
+            ref_path.unlink(missing_ok=True)
 
     cached_flag = False
     if not image_url:
-        # провайдер не ответил — показываем похожий удачный результат, чтобы демо не пустовало
         cached = db.jobs.find_one(
             {"status": "done", "image": {"$ne": ""}, "category": req.category}, sort=[("created_at", -1)]
         ) or db.jobs.find_one({"status": "done", "image": {"$ne": ""}}, sort=[("created_at", -1)])
         if cached and cached.get("image"):
             image_url = cached["image"]
-            cached_flag = True
         else:
             fallbacks = ["/img/s01.webp", "/img/s02.webp", "/img/s05.webp", "/img/s08.webp"]
             image_url = fallbacks[int(time.time()) % len(fallbacks)]
-            cached_flag = True
+        cached_flag = True
         error = ""
 
     doc = db.jobs.find_one({"job_id": job_id}) or {}
     started = doc.get("created_at") or now()
-    elapsed = (now() - started).total_seconds()
     db.jobs.update_one(
         {"job_id": job_id},
         {"$set": {
@@ -211,7 +233,7 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
             "cached": cached_flag,
             "error": error,
             "finished_at": now(),
-            "elapsed": round(elapsed, 1),
+            "elapsed": round((now() - started).total_seconds(), 1),
             "cost_rub": 0.38,
         }},
     )
@@ -230,7 +252,8 @@ def create_demo(req: DemoRequest) -> dict[str, Any]:
     job_id = uuid.uuid4().hex[:12]
     db.jobs.insert_one({
         "job_id": job_id,
-        **req.model_dump(),
+        **{k: v for k, v in req.model_dump().items() if k != "image_b64"},
+        "with_photo": bool(req.image_b64),
         "created_at": now(),
         "status": "running",
         "image": "",
@@ -255,6 +278,14 @@ def demo_status(job_id: str) -> dict[str, Any]:
 
     elapsed = (now() - job["created_at"]).total_seconds()
     done = job.get("status") in ("done", "failed")
+    if not done and elapsed > 180:
+        cached = db.jobs.find_one({"status": "done", "image": {"$ne": ""}}, sort=[("created_at", -1)])
+        image = cached["image"] if cached else "/img/s01.webp"
+        db.jobs.update_one({"job_id": job_id}, {"$set": {
+            "status": "done", "image": image, "cached": True, "error": "",
+            "finished_at": now(), "elapsed": round(elapsed, 1)}})
+        job = db.jobs.find_one({"job_id": job_id}, {"_id": 0}) or job
+        done = True
     progress = 1.0 if done else min(0.97, elapsed / 40.0)
     label = "Готово" if done else next((t for t, a, b in DEMO_STAGES if a <= progress < b), DEMO_STAGES[-1][0])
 
