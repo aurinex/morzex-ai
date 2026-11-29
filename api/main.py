@@ -1,0 +1,263 @@
+"""
+VITRINA — API
+FastAPI + MongoDB (192.168.51.254:27017, db=vitrina)
+
+Эндпоинты:
+  GET  /api/health          — состояние сервиса и Mongo
+  GET  /api/showcase        — карточки товаров для бегущих строк
+  GET  /api/plans           — тарифы
+  GET  /api/stats           — цифры для KPI-блока
+  GET  /api/faq             — вопросы/ответы
+  POST /api/lead            — заявка с лендинга
+  POST /api/demo            — создать демо-задание генерации
+  GET  /api/demo/{job_id}   — прогресс демо-задания
+"""
+from __future__ import annotations
+
+import os
+import time
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Literal
+
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from pymongo import ASCENDING, MongoClient
+
+MONGO_URI = os.getenv("VITRINA_MONGO_URI", "mongodb://192.168.51.254:27017")
+DB_NAME = os.getenv("VITRINA_DB", "vitrina")
+
+client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=4000, tz_aware=True)
+db = client[DB_NAME]
+
+app = FastAPI(title="VITRINA API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+@app.on_event("startup")
+def on_startup() -> None:
+    db.showcase.create_index([("order", ASCENDING)])
+    db.leads.create_index([("created_at", ASCENDING)])
+    db.jobs.create_index([("created_at", ASCENDING)])
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    try:
+        version = client.server_info().get("version")
+        mongo_ok = True
+    except Exception as exc:  # noqa: BLE001
+        version, mongo_ok = str(exc)[:120], False
+    return {
+        "status": "ok" if mongo_ok else "degraded",
+        "mongo": {"ok": mongo_ok, "version": version, "db": DB_NAME},
+        "time": now().isoformat(),
+    }
+
+
+@app.get("/api/showcase")
+def showcase(limit: int = 24) -> dict[str, Any]:
+    items = list(db.showcase.find({}, {"_id": 0}).sort("order", ASCENDING).limit(limit))
+    return {"items": items, "count": len(items)}
+
+
+@app.get("/api/plans")
+def plans() -> dict[str, Any]:
+    items = list(db.plans.find({}, {"_id": 0}).sort("order", ASCENDING))
+    return {"items": items}
+
+
+@app.get("/api/stats")
+def stats() -> dict[str, Any]:
+    doc = db.stats.find_one({}, {"_id": 0}) or {}
+    return doc
+
+
+@app.get("/api/faq")
+def faq() -> dict[str, Any]:
+    items = list(db.faq.find({}, {"_id": 0}).sort("order", ASCENDING))
+    return {"items": items}
+
+
+class Lead(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    contact: str = Field(min_length=3, max_length=160)
+    shop: str | None = Field(default=None, max_length=200)
+    plan: str | None = Field(default=None, max_length=60)
+    message: str | None = Field(default=None, max_length=1000)
+    source: str = Field(default="landing", max_length=60)
+
+
+@app.post("/api/lead")
+def create_lead(lead: Lead) -> dict[str, Any]:
+    doc = lead.model_dump()
+    doc["created_at"] = now()
+    doc["status"] = "new"
+    res = db.leads.insert_one(doc)
+    return {"ok": True, "id": str(res.inserted_id)}
+
+
+class DemoRequest(BaseModel):
+    product: str = Field(min_length=2, max_length=160)
+    category: Literal["shoes", "cosmetics", "bags", "furniture", "other"] = "shoes"
+    slides: int = Field(default=5, ge=1, le=10)
+
+
+STAGES = [
+    "Загружаем фото товара",
+    "Определяем категорию и материалы",
+    "Готовим сцену и свет",
+    "Собираем слайд 1 из {n}",
+    "Собираем слайд 2 из {n}",
+    "Собираем слайд 3 из {n}",
+    "Проверяем требования площадки",
+    "Готово к выгрузке",
+]
+
+
+@app.post("/api/demo")
+def create_demo(req: DemoRequest) -> dict[str, Any]:
+    job_id = uuid.uuid4().hex[:12]
+    db.jobs.insert_one(
+        {
+            "job_id": job_id,
+            **req.model_dump(),
+            "created_at": now(),
+            "status": "running",
+        }
+    )
+    return {"job_id": job_id, "seconds": 18, "slides": req.slides}
+
+
+@app.get("/api/demo/{job_id}")
+def demo_status(job_id: str) -> dict[str, Any]:
+    job = db.jobs.find_one({"job_id": job_id}, {"_id": 0})
+    if not job:
+        raise HTTPException(status_code=404, detail="job not found")
+
+    elapsed = (now() - job["created_at"]).total_seconds()
+    total = 18.0
+    progress = min(1.0, elapsed / total)
+    slides = int(job.get("slides", 5))
+    stage_index = min(len(STAGES) - 1, int(progress * (len(STAGES) - 1)))
+    stage = STAGES[stage_index].format(n=slides)
+
+    if progress >= 1.0:
+        db.jobs.update_one({"job_id": job_id}, {"$set": {"status": "done"}})
+
+    return {
+        "job_id": job_id,
+        "status": "done" if progress >= 1.0 else "running",
+        "progress": round(progress, 3),
+        "stage": stage,
+        "elapsed": round(elapsed, 1),
+        "minutes_saved": 40,
+        "cost_rub": round(0.38 * slides, 2),
+    }
+
+
+# ------------------------------- ПРОМПТЫ -----------------------------------
+class RenderRequest(BaseModel):
+    code: str = "card_main"
+    product: str = Field(min_length=1, max_length=200)
+    description: str = ""
+    benefits: list[str] = []
+    audience: str = ""
+    marketplace: str = "Wildberries / Ozon"
+
+
+def render_template(template: str, req: RenderRequest) -> str:
+    benefits = "; ".join(b.strip() for b in req.benefits if b.strip()) or "определи самостоятельно по описанию товара"
+    values = {
+        "[НАЗВАНИЕ ТОВАРА]": req.product,
+        "[ОПИСАНИЕ ТОВАРА]": req.description.strip() or "не указано, определи по названию и категории",
+        "[ПРЕИМУЩЕСТВА]": benefits,
+        "[АУДИТОРИЯ]": req.audience.strip() or "определи самостоятельно по товару и цене",
+        "[ПЛОЩАДКА]": req.marketplace,
+        "[ОПИСАНИЕ, МАТЕРИАЛ, ЦВЕТ, РАЗМЕР, ОСОБЕННОСТИ]": req.description.strip() or "не указано",
+        "[3–5 КЛЮЧЕВЫХ ПРЕИМУЩЕСТВ]": benefits,
+        "[КТО ПОКУПАЕТ — если неизвестно, определи самостоятельно]": req.audience.strip() or "определи самостоятельно",
+    }
+    out = template
+    for k, v in values.items():
+        out = out.replace(k, v)
+    return out
+
+
+@app.get("/api/prompts")
+def prompts_list(full: int = 1) -> dict[str, Any]:
+    projection = {"_id": 0} if full else {"_id": 0, "code": 1, "order": 1, "kind": 1, "title": 1}
+    items = list(db.prompts.find({}, projection).sort("order", ASCENDING))
+    return {"items": items, "count": len(items)}
+
+
+@app.get("/api/prompts/{code}")
+def prompt_one(code: str) -> dict[str, Any]:
+    doc = db.prompts.find_one({"code": code}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="prompt not found")
+    return doc
+
+
+@app.put("/api/prompts/{code}")
+def prompt_update(code: str, payload: dict[str, Any]) -> dict[str, Any]:
+    allowed = {k: v for k, v in payload.items() if k in ("title", "template", "enabled")}
+    if not allowed:
+        raise HTTPException(status_code=400, detail="nothing to update")
+    res = db.prompts.update_one({"code": code}, {"$set": allowed})
+    if not res.matched_count:
+        raise HTTPException(status_code=404, detail="prompt not found")
+    return {"ok": True, "updated": list(allowed)}
+
+
+@app.post("/api/prompts/render")
+def prompt_render(req: RenderRequest) -> dict[str, Any]:
+    doc = db.prompts.find_one({"code": req.code}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="prompt not found")
+    text = render_template(doc["template"], req)
+    return {"code": req.code, "title": doc["title"], "prompt": text, "length": len(text)}
+
+
+@app.get("/api/leads")
+def leads(limit: int = 20) -> dict[str, Any]:
+    items = list(db.leads.find({}, {"_id": 0}).sort("created_at", -1).limit(limit))
+    return {"items": items, "count": db.leads.count_documents({})}
+
+
+# --- отдача собранного фронтенда (dist) с того же origin ---
+DIST = Path(__file__).resolve().parent.parent / "dist"
+if DIST.is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        candidate = (DIST / path).resolve()
+        if path and candidate.is_file() and DIST in candidate.parents:
+            return FileResponse(candidate)
+        return FileResponse(DIST / "index.html")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=False)
+
+# touch: keep import side effects minimal on reload
+_ = time

@@ -1,0 +1,94 @@
+/* =============================================================================
+   VITRINA — DESIGN TOKENS
+   Единственный файл с цветами, шрифтами и геометрией.
+   Правь значения здесь — весь сайт перекрасится. HEX в компонентах нет.
+   ============================================================================= */
+
+:root {
+  --font-display: "Unbounded", "Druk Wide Cur", system-ui, sans-serif;
+  --font-body: "Manrope", "Involve", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --tracking-display: -0.03em;
+  --leading-display: 1.02;
+  --leading-body: 1.6;
+}
+
+/* --------------------------------- DARK ---------------------------------- */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131313;
+  --bg-deep: #0d0d0d;
+  --surface: #181818;
+  --surface-2: #1e1e1e;
+  --surface-3: #262626;
+
+  --fg: #f2f0ed;
+  --fg-muted: #a8a39d;
+  --fg-subtle: #7d7873;
+  --fg-inverse: #131313;
+
+  --accent: #93032e;
+  --accent-hover: #ab0737;
+  --accent-press: #760225;
+  --accent-soft: rgba(147, 3, 46, 0.12);
+  --accent-line: rgba(147, 3, 46, 0.34);
+  --accent-fg: #fff7f9;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --ring: rgba(147, 3, 46, 0.5);
+
+  --success: #4fbd85;
+  --warning: #dda94a;
+  --danger: #d96363;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 24px 60px -28px rgba(0, 0, 0, 0.8);
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  --section-y: clamp(64px, 7vw, 120px);
+  --container: 1160px;
+}
+
+/* --------------------------------- LIGHT --------------------------------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fffef9;
+  --bg-deep: #f5f3ea;
+  --surface: #ffffff;
+  --surface-2: #faf8f0;
+  --surface-3: #f0ede3;
+
+  --fg: #131619;
+  --fg-muted: #565c63;
+  --fg-subtle: #868c93;
+  --fg-inverse: #fffef9;
+
+  --accent: #0b5497;
+  --accent-hover: #0d64b4;
+  --accent-press: #094377;
+  --accent-soft: rgba(11, 84, 151, 0.09);
+  --accent-line: rgba(11, 84, 151, 0.28);
+  --accent-fg: #f4f9ff;
+
+  --border: rgba(19, 22, 25, 0.1);
+  --border-strong: rgba(19, 22, 25, 0.18);
+  --ring: rgba(11, 84, 151, 0.42);
+
+  --success: #1f8a52;
+  --warning: #9a6b06;
+  --danger: #b93b3b;
+
+  --shadow-sm: 0 1px 2px rgba(19, 22, 25, 0.06);
+  --shadow-md: 0 8px 24px -14px rgba(19, 22, 25, 0.2);
+  --shadow-lg: 0 24px 60px -30px rgba(19, 22, 25, 0.26);
+}

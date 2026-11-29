@@ -1,0 +1,21 @@
+#!/bin/sh
+# VITRINA: запуск API (+ фронтенд в проде или Vite в dev)
+set -eu
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+MODE=${1:-prod}
+
+pkill -f "[u]vicorn main:app" 2>/dev/null || true
+sleep 1
+
+cd "$DIR/api"
+setsid ./.venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 >> /tmp/vitrina-api.log 2>&1 &
+echo "API:   http://192.168.51.189:8000/api/health"
+
+if [ "$MODE" = "dev" ]; then
+  cd "$DIR"
+  setsid npx vite --host 0.0.0.0 --port 5173 >> /tmp/vitrina-vite.log 2>&1 &
+  echo "Дев:   http://192.168.51.189:5173"
+else
+  [ -d "$DIR/dist" ] || (cd "$DIR" && npm run build)
+  echo "Прод:  http://192.168.51.189:8000"
+fi
