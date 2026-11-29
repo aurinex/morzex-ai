@@ -14,7 +14,11 @@ FastAPI + MongoDB (192.168.51.254:27017, db=vitrina)
 """
 from __future__ import annotations
 
+import base64
+import json
 import os
+import subprocess
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -114,35 +118,118 @@ def create_lead(lead: Lead) -> dict[str, Any]:
 
 
 class DemoRequest(BaseModel):
-    product: str = Field(min_length=2, max_length=160)
-    category: Literal["shoes", "cosmetics", "bags", "furniture", "other"] = "shoes"
-    slides: int = Field(default=5, ge=1, le=10)
+    product: str = Field(min_length=2, max_length=120)
+    category: str = Field(default="other", max_length=60)
+    style: str = Field(default="", max_length=40)
 
 
-STAGES = [
-    "Загружаем фото товара",
-    "Определяем категорию и материалы",
-    "Готовим сцену и свет",
-    "Собираем слайд 1 из {n}",
-    "Собираем слайд 2 из {n}",
-    "Собираем слайд 3 из {n}",
-    "Проверяем требования площадки",
-    "Готово к выгрузке",
-]
+DEMO_IMG = Path(__file__).resolve().parent.parent / "public" / "img"
+DEMO_KEY_FILE = Path.home() / ".local/state/wg/marketllm.key"
+DEMO_LIMIT_PER_HOUR = 60
+DEMO_MAX_RUNNING = 3
+
+
+def demo_prompt(req: DemoRequest) -> str:
+    style_doc = db.styles.find_one({"code": req.style}) if req.style else None
+    if style_doc:
+        return (
+            f"Создай профессиональную продающую карточку товара для маркетплейса (Wildberries / Ozon).\n"
+            f"Товар: {req.product} (категория: {req.category}).\n"
+            f"Стиль съёмки и оформления: {style_doc['name']} — {style_doc['desc']}.\n"
+            "Требования: товар — главный объект, крупно и детализировано, форма и цвет без изменений; "
+            "профессиональный рекламный свет; чистая композиция; не более трёх коротких подписей на русском; "
+            "без выдуманных характеристик и гарантий; вертикальный кадр 3:4, безопасные поля 40 px."
+        )
+    doc = db.prompts.find_one({"code": "card_main"})
+    template = doc["template"] if doc else (
+        "Создай продающую карточку товара «[НАЗВАНИЕ ТОВАРА]» ([ОПИСАНИЕ ТОВАРА]) для маркетплейса. "
+        "Товар — главный объект, вертикальный кадр 3:4, русские подписи, без выдуманных характеристик."
+    )
+    values = {
+        "[НАЗВАНИЕ ТОВАРА]": req.product,
+        "[ОПИСАНИЕ ТОВАРА]": f"категория {req.category}; определи материал, цвет и форму самостоятельно",
+        "[ПРЕИМУЩЕСТВА]": "определи 3 очевидных преимущества по товару, без выдуманных цифр",
+        "[АУДИТОРИЯ]": "определи самостоятельно",
+        "[ПЛОЩАДКА]": "Wildberries / Ozon",
+    }
+    for k, v in values.items():
+        template = template.replace(k, v)
+    return template
+
+
+def demo_worker(job_id: str, req: DemoRequest) -> None:
+    prompt = demo_prompt(req)
+    image_url = ""
+    error = ""
+    key = DEMO_KEY_FILE.read_text().strip() if DEMO_KEY_FILE.exists() else os.getenv("MARKETLLM_KEY", "")
+    payload = json.dumps({"model": "gpt-image-2.6-flare", "prompt": prompt, "n": 1, "size": "1024x1536"})
+    for attempt in range(4):
+        proc = subprocess.run(
+            ["curl", "-s", "-m", "220", "-H", f"Authorization: Bearer ***",
+             "-H", "Content-Type: application/json", "-d", payload,
+             "https://api.marketllmapi.ru/v1/images/generations"],
+            capture_output=True,
+        )
+        try:
+            b64 = (json.loads(proc.stdout.decode()).get("data") or [{}])[0]["b64_json"]
+        except Exception:
+            time.sleep(5 + attempt * 8)
+            continue
+        DEMO_IMG.mkdir(parents=True, exist_ok=True)
+        png = DEMO_IMG / f"demo_{job_id}.png"
+        png.write_bytes(base64.b64decode(b64))
+        from PIL import Image  # локально, чтобы не тянуть импорт на старте
+        Image.open(png).convert("RGB").save(DEMO_IMG / f"demo_{job_id}.webp", "WEBP", quality=86, method=6)
+        png.unlink(missing_ok=True)
+        image_url = f"/img/demo_{job_id}.webp"
+        break
+    else:
+        error = "provider_error"
+
+    doc = db.jobs.find_one({"job_id": job_id}) or {}
+    started = doc.get("created_at") or now()
+    elapsed = (now() - started).total_seconds()
+    db.jobs.update_one(
+        {"job_id": job_id},
+        {"$set": {
+            "status": "done" if image_url else "failed",
+            "image": image_url,
+            "error": error,
+            "finished_at": now(),
+            "elapsed": round(elapsed, 1),
+            "cost_rub": 0.38,
+        }},
+    )
 
 
 @app.post("/api/demo")
 def create_demo(req: DemoRequest) -> dict[str, Any]:
+    hour_ago = now().timestamp() - 3600
+    recent = db.jobs.count_documents({"created_at": {"$gte": datetime.fromtimestamp(hour_ago, timezone.utc)}})
+    if recent >= DEMO_LIMIT_PER_HOUR:
+        raise HTTPException(status_code=429, detail="Слишком много демо за час — попробуйте позже")
+    running = db.jobs.count_documents({"status": "running"})
+    if running >= DEMO_MAX_RUNNING:
+        raise HTTPException(status_code=429, detail="Очередь занята, попробуйте через минуту")
+
     job_id = uuid.uuid4().hex[:12]
-    db.jobs.insert_one(
-        {
-            "job_id": job_id,
-            **req.model_dump(),
-            "created_at": now(),
-            "status": "running",
-        }
-    )
-    return {"job_id": job_id, "seconds": 18, "slides": req.slides}
+    db.jobs.insert_one({
+        "job_id": job_id,
+        **req.model_dump(),
+        "created_at": now(),
+        "status": "running",
+        "image": "",
+    })
+    threading.Thread(target=demo_worker, args=(job_id, req), daemon=True).start()
+    return {"job_id": job_id, "seconds": 40}
+
+
+DEMO_STAGES = [
+    ("Разбираем товар и категорию", 0.0, 0.18),
+    ("Готовим сцену и свет", 0.18, 0.45),
+    ("Собираем обложку", 0.45, 0.88),
+    ("Проверяем текст и формат", 0.88, 1.0),
+]
 
 
 @app.get("/api/demo/{job_id}")
@@ -152,23 +239,19 @@ def demo_status(job_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="job not found")
 
     elapsed = (now() - job["created_at"]).total_seconds()
-    total = 18.0
-    progress = min(1.0, elapsed / total)
-    slides = int(job.get("slides", 5))
-    stage_index = min(len(STAGES) - 1, int(progress * (len(STAGES) - 1)))
-    stage = STAGES[stage_index].format(n=slides)
-
-    if progress >= 1.0:
-        db.jobs.update_one({"job_id": job_id}, {"$set": {"status": "done"}})
+    done = job.get("status") in ("done", "failed")
+    progress = 1.0 if done else min(0.97, elapsed / 40.0)
+    label = "Готово" if done else next((t for t, a, b in DEMO_STAGES if a <= progress < b), DEMO_STAGES[-1][0])
 
     return {
         "job_id": job_id,
-        "status": "done" if progress >= 1.0 else "running",
+        "status": job.get("status", "running"),
         "progress": round(progress, 3),
-        "stage": stage,
+        "stage": label,
         "elapsed": round(elapsed, 1),
-        "minutes_saved": 40,
-        "cost_rub": round(0.38 * slides, 2),
+        "image": job.get("image", ""),
+        "error": job.get("error", ""),
+        "product": job.get("product", ""),
     }
 
 
@@ -350,6 +433,11 @@ def admin_prompt_preview(code: str, x_admin_token: str | None = Header(default=N
                capture_output=True)
     threading.Thread(target=run, daemon=True).start()
     return {"ok": True, "started": code}
+
+# --- картинки: всегда из public/img, чтобы свежие генерации были доступны сразу ---
+PUBLIC_IMG = Path(__file__).resolve().parent.parent / "public" / "img"
+if PUBLIC_IMG.is_dir():
+    app.mount("/img", StaticFiles(directory=PUBLIC_IMG), name="img")
 
 # --- отдача собранного фронтенда (dist) с того же origin ---
 DIST = Path(__file__).resolve().parent.parent / "dist"

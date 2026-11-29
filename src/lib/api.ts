@@ -56,7 +56,10 @@ export interface StyleGroup {
 
 export interface DemoStatus {
   job_id: string;
-  status: "running" | "done";
+  status: "running" | "done" | "failed";
+  image: string;
+  product: string;
+  error: string;
   progress: number;
   stage: string;
   elapsed: number;
@@ -94,14 +97,17 @@ export const api = {
     return (await res.json()) as { ok: boolean; id: string };
   },
 
-  demo: async (payload: { product: string; category: string; slides: number }) => {
+  demo: async (payload: { product: string; category: string; style?: string }) => {
     const res = await fetch("/api/demo", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error("demo failed");
-    return (await res.json()) as { job_id: string; seconds: number; slides: number };
+    if (!res.ok) {
+      const detail = await res.json().catch(() => ({}));
+      throw new Error(detail?.detail ?? "demo failed");
+    }
+    return (await res.json()) as { job_id: string; seconds: number };
   },
 
   demoStatus: (jobId: string) => get<DemoStatus>(`/api/demo/${jobId}`),

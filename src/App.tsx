@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
+import { Demo } from "@/components/Demo";
+import { Funnel } from "@/components/Funnel";
 import { Styles } from "@/components/Styles";
 import { Showcase } from "@/components/Showcase";
 import { How } from "@/components/How";
@@ -39,6 +41,8 @@ export default function App() {
       <Nav theme={theme} onToggleTheme={toggle} />
       <main>
         <Hero />
+        <Demo />
+        <Funnel />
         <Styles />
         <Showcase />
         <How />
