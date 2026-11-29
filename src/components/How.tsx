@@ -12,14 +12,13 @@ export function How() {
           <p className="eyebrow">Как это работает</p>
           <h2 className="display-lg mt-4 text-fg">Три шага<br />без дизайнера</h2>
           <p className="mt-4 max-w-[38ch] text-[15.5px] text-fg-muted">
-            Ничего настраивать не нужно: сервис сам подберёт свет, фон и композицию под категорию товара.
+            Настраивать ничего не нужно: сервис сам подберёт свет, фон и композицию под категорию товара.
           </p>
         </div>
-
         <ol className="divide-y divide-border border-y border-border">
           {STEPS.map((s) => (
             <li key={s.n} className="grid grid-cols-[auto_1fr] gap-5 py-6 sm:gap-8">
-              <span className="font-mono text-[12px] text-fg-subtle pt-1">{s.n}</span>
+              <span className="pt-1 font-mono text-[12px] text-fg-subtle">{s.n}</span>
               <div>
                 <h3 className="display-md text-fg">{s.t}</h3>
                 <p className="mt-2 max-w-[52ch] text-[14.5px] text-fg-muted">{s.d}</p>

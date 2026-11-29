@@ -121,6 +121,7 @@
     font-family: var(--font-mono);
   }
 
+  .text-accent-strong { color: var(--accent-text); }
   .hairline { border-top: 1px solid var(--border); }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }

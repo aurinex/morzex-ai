@@ -2,22 +2,20 @@ import { useCallback, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
+import { Styles } from "@/components/Styles";
 import { Showcase } from "@/components/Showcase";
-import { Funnels } from "@/components/Funnels";
-import { Features } from "@/components/Features";
-import { Demo } from "@/components/Demo";
+import { How } from "@/components/How";
 import { Pricing } from "@/components/Pricing";
+import { Faq } from "@/components/Faq";
 import { Footer } from "@/components/Footer";
-import { CommandPalette } from "@/components/CommandPalette";
+import { Admin } from "@/components/Admin";
 
 type Theme = "dark" | "light";
 
 export default function App() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem("vitrina-theme");
-    return saved === "light" ? "light" : "dark";
-  });
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [theme, setTheme] = useState<Theme>(() =>
+    localStorage.getItem("vitrina-theme") === "light" ? "light" : "dark"
+  );
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -26,37 +24,30 @@ export default function App() {
 
   const toggle = useCallback(() => setTheme((t) => (t === "dark" ? "light" : "dark")), []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen((v) => !v);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  if (window.location.pathname.replace(/\/+$/, "") === "/admin") {
+    return (
+      <>
+        <Admin />
+        <Toaster theme={theme} position="bottom-right"
+          toastOptions={{ style: { background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" } }} />
+      </>
+    );
+  }
 
   return (
     <>
-      <Nav theme={theme} onToggleTheme={toggle} onOpenPalette={() => setPaletteOpen(true)} />
+      <Nav theme={theme} onToggleTheme={toggle} />
       <main>
         <Hero />
+        <Styles />
         <Showcase />
-        <Funnels />
-        <Features />
-        <Demo />
+        <How />
         <Pricing />
+        <Faq />
         <Footer />
       </main>
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onToggleTheme={toggle} theme={theme} />
-      <Toaster
-        theme={theme}
-        position="bottom-right"
-        toastOptions={{
-          style: { background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" },
-        }}
-      />
+      <Toaster theme={theme} position="bottom-right"
+        toastOptions={{ style: { background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" } }} />
     </>
   );
 }

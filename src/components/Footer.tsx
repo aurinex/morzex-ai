@@ -1,116 +1,74 @@
-import { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { ChevronDown, Send } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { api, type FaqItem } from "@/lib/api";
-import { GlowButton, SectionHeading } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { api } from "@/lib/api";
 
-function Faq() {
-  const [items, setItems] = useState<FaqItem[]>([]);
-  const [open, setOpen] = useState<number | null>(0);
-
-  useEffect(() => {
-    api.faq().then((r) => setItems(r.items)).catch(() => {});
-  }, []);
-
-  return (
-    <section id="faq" className="py-[var(--section-y)]">
-      <div className="container-x grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
-        <SectionHeading eyebrow="Вопросы" title={<>Честные ответы<br />без маркетинга</>} lead="Если чего-то не хватает — спросите, ответим в чате." />
-        <div className="divide-y divide-border rounded-[var(--radius-lg)] border border-border bg-surface">
-          {items.map((it, i) => (
-            <div key={it.q}>
-              <button
-                onClick={() => setOpen(open === i ? null : i)}
-                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
-              >
-                <span className="text-sm font-semibold">{it.q}</span>
-                <ChevronDown className={cn("size-4 shrink-0 text-fg-subtle transition-transform", open === i && "rotate-180 text-accent")} />
-              </button>
-              <motion.div
-                initial={false}
-                animate={{ height: open === i ? "auto" : 0, opacity: open === i ? 1 : 0 }}
-                className="overflow-hidden"
-              >
-                <p className="px-5 pb-5 text-sm text-fg-muted">{it.a}</p>
-              </motion.div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Contact() {
+export function Footer() {
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
-  const [shop, setShop] = useState("");
   const [busy, setBusy] = useState(false);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || contact.trim().length < 3) {
-      toast.error("Заполните имя и контакт");
-      return;
-    }
+    if (!name.trim() || !contact.trim()) return toast.error("Заполните имя и контакт");
     setBusy(true);
     try {
-      await api.lead({ name, contact, shop });
-      toast.success("Заявка улетела", { description: "Ответим в течение рабочего дня" });
-      setName(""); setContact(""); setShop("");
+      await api.lead({ name, contact });
+      toast.success("Заявка отправлена — свяжемся в течение дня");
+      setName(""); setContact("");
     } catch {
-      toast.error("Не удалось отправить — попробуйте ещё раз");
-    } finally {
-      setBusy(false);
-    }
+      toast.error("Не получилось отправить, попробуйте ещё раз");
+    } finally { setBusy(false); }
   };
 
   return (
-    <section id="contact" className="relative overflow-hidden py-[var(--section-y)]">
-      <div className="beams" aria-hidden />
-      <div className="container-x relative">
-        <div className="glow-ring rounded-[var(--radius-xl)] border border-border bg-surface p-8 shadow-[var(--shadow-lg)] sm:p-12">
-          <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
-            <div>
-              <span className="eyebrow">Первый шаг</span>
-              <h2 className="display-lg mt-3">Соберём карточку<br />для вашего товара</h2>
-              <p className="mt-4 max-w-md text-fg-muted">Пришлите ссылку на магазин или одно фото — вернёмся с готовым комплектом и цифрами по CTR.</p>
-              <div className="mt-6 flex flex-wrap gap-2 text-xs text-fg-subtle">
-                <span className="chip">без предоплаты</span>
-                <span className="chip">первая карточка бесплатно</span>
-                <span className="chip">ответ в тот же день</span>
-              </div>
-            </div>
+    <footer id="cta" className="border-t border-border bg-bg-deep">
+      <div className="container-x grid gap-10 py-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-20">
+        <div>
+          <h2 className="display-lg max-w-[24ch] text-fg">Сделайте первую карточку бесплатно</h2>
+          <p className="mt-4 max-w-[42ch] text-[15px] text-fg-muted">
+            Оставьте контакт — откроем доступ и покажем, как собрать комплект из шести слайдов под ваш товар.
+          </p>
 
-            <form onSubmit={send} className="space-y-3">
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Имя" className="w-full rounded-[var(--radius-sm)] border border-border bg-surface-2 px-3 py-2.5 text-sm outline-none focus:border-accent-line" />
-              <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Telegram или телефон" className="w-full rounded-[var(--radius-sm)] border border-border bg-surface-2 px-3 py-2.5 text-sm outline-none focus:border-accent-line" />
-              <input value={shop} onChange={(e) => setShop(e.target.value)} placeholder="Ссылка на магазин (необязательно)" className="w-full rounded-[var(--radius-sm)] border border-border bg-surface-2 px-3 py-2.5 text-sm outline-none focus:border-accent-line" />
-              <GlowButton type="submit" disabled={busy} className="w-full">
-                {busy ? "Отправляем…" : <><Send className="size-4" /> Отправить заявку</>}
-              </GlowButton>
-              <p className="text-[11px] text-fg-subtle">Нажимая, вы соглашаетесь на обработку контактных данных для ответа на заявку.</p>
-            </form>
+          <form onSubmit={send} className="mt-7 flex max-w-[440px] flex-col gap-2.5 sm:flex-row">
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Имя"
+              className="h-11 flex-1 rounded-sm border border-border bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
+            <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Телефон или @telegram"
+              className="h-11 flex-1 rounded-sm border border-border bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
+            <button disabled={busy} className="btn btn-primary h-11 disabled:opacity-60">{busy ? "Отправка…" : "Отправить"}</button>
+          </form>
+
+          <p className="mt-3 text-[12px] text-fg-subtle">
+            Изображения генерируются ИИ и содержат метку C2PA. Не публикуйте превью с водяным знаком.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-8 text-[13.5px] lg:justify-items-end">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-fg-subtle">Продукт</p>
+            <ul className="mt-3 space-y-2 text-fg-muted">
+              <li><a href="#styles" className="hover:text-fg">Стили</a></li>
+              <li><a href="#cards" className="hover:text-fg">Примеры</a></li>
+              <li><a href="#pricing" className="hover:text-fg">Тарифы</a></li>
+              <li><a href="#faq" className="hover:text-fg">Вопросы</a></li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-fg-subtle">Компания</p>
+            <ul className="mt-3 space-y-2 text-fg-muted">
+              <li><a href="#cta" className="hover:text-fg">Связаться</a></li>
+              <li><a href="/admin" className="hover:text-fg">Админка</a></li>
+              <li><span className="text-fg-subtle">Оферта</span></li>
+            </ul>
           </div>
         </div>
       </div>
-    </section>
-  );
-}
 
-export function Footer() {
-  return (
-    <>
-      <Faq />
-      <Contact />
-      <footer className="border-t border-border py-8">
-        <div className="container-x flex flex-col items-center justify-between gap-4 text-xs text-fg-subtle sm:flex-row">
-          <p className="font-display tracking-[0.18em] uppercase">Vitrina · ИИ-карточки для маркетплейсов</p>
-          <p>Цены и условия — не публичная оферта. C2PA: изображения помечены как сгенерированные.</p>
+      <div className="border-t border-border">
+        <div className="container-x flex flex-wrap items-center justify-between gap-3 py-5 text-[12px] text-fg-subtle">
+          <span>© {new Date().getFullYear()} Vitrina</span>
+          <span className="font-mono">Wildberries · Ozon · Яндекс Маркет</span>
         </div>
-      </footer>
-    </>
+      </div>
+    </footer>
   );
 }

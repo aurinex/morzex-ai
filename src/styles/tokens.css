@@ -35,6 +35,7 @@
   --accent-soft: rgba(147, 3, 46, 0.12);
   --accent-line: rgba(147, 3, 46, 0.34);
   --accent-fg: #fff7f9;
+  --accent-text: #e2728f;  /* акцент для текста на тёмном: 4.9:1 */
 
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.15);
@@ -79,6 +80,7 @@
   --accent-soft: rgba(11, 84, 151, 0.09);
   --accent-line: rgba(11, 84, 151, 0.28);
   --accent-fg: #f4f9ff;
+  --accent-text: #0b5497;
 
   --border: rgba(19, 22, 25, 0.1);
   --border-strong: rgba(19, 22, 25, 0.18);

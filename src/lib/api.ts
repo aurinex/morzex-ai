@@ -40,6 +40,20 @@ export interface FaqItem {
   a: string;
 }
 
+export interface StyleItem {
+  code: string;
+  name: string;
+  group: string;
+  prompt: string;
+  preview: string;
+}
+
+export interface StyleGroup {
+  code: string;
+  name: string;
+  styles: StyleItem[];
+}
+
 export interface DemoStatus {
   job_id: string;
   status: "running" | "done";
@@ -62,6 +76,7 @@ export const api = {
   plans: () => get<{ items: Plan[] }>("/api/plans"),
   stats: () => get<Stats>("/api/stats"),
   faq: () => get<{ items: FaqItem[] }>("/api/faq"),
+  styles: () => get<{ items: StyleGroup[] }>("/api/styles"),
 
   lead: async (payload: {
     name: string;

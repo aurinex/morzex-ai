@@ -22,7 +22,7 @@ from typing import Any, Literal
 
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -240,6 +240,116 @@ def leads(limit: int = 20) -> dict[str, Any]:
     items = list(db.leads.find({}, {"_id": 0}).sort("created_at", -1).limit(limit))
     return {"items": items, "count": db.leads.count_documents({})}
 
+
+
+# -------------------------------- СТИЛИ ------------------------------------
+@app.get("/api/styles")
+def styles() -> dict[str, Any]:
+    docs = list(db.styles.find({}, {"_id": 0}).sort("order", ASCENDING))
+    groups: list[dict[str, Any]] = []
+    index: dict[str, dict[str, Any]] = {}
+    for d in docs:
+        g = index.get(d["group"])
+        if not g:
+            g = {"code": d["group"], "name": d["group_name"], "styles": []}
+            index[d["group"]] = g
+            groups.append(g)
+        g["styles"].append({
+            "code": d["code"], "name": d["name"], "group": d["group"],
+            "prompt": d.get("prompt", ""), "preview": d.get("preview", ""),
+        })
+    return {"items": groups, "count": len(docs)}
+
+
+# -------------------------------- АДМИНКА ----------------------------------
+ADMIN_TOKEN = os.getenv("VITRINA_ADMIN_TOKEN", "vitrina-admin")
+
+
+def admin_guard(token: str | None) -> None:
+    if not token or token != ADMIN_TOKEN:
+        raise HTTPException(status_code=401, detail="bad admin token")
+
+
+@app.get("/api/admin/session")
+def admin_session(x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    return {"ok": True}
+
+
+@app.get("/api/admin/leads")
+def admin_leads(x_admin_token: str | None = Header(default=None), limit: int = 100) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    items = list(db.leads.find({}, {"_id": 0}).sort("created_at", -1).limit(limit))
+    return {"items": items, "count": db.leads.count_documents({})}
+
+
+@app.get("/api/admin/jobs")
+def admin_jobs(x_admin_token: str | None = Header(default=None), limit: int = 100) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    items = list(db.jobs.find({}, {"_id": 0}).sort("created_at", -1).limit(limit))
+    return {"items": items, "count": db.jobs.count_documents({})}
+
+
+@app.get("/api/admin/styles")
+def admin_styles(x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    items = list(db.styles.find({}, {"_id": 0}).sort("order", ASCENDING))
+    return {"items": items, "count": len(items)}
+
+
+@app.put("/api/admin/styles/{code}")
+def admin_style_update(code: str, payload: dict[str, Any], x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    allowed = {k: v for k, v in payload.items() if k in ("name", "group_name", "desc", "prompt", "preview", "order")}
+    if not allowed:
+        raise HTTPException(status_code=400, detail="nothing to update")
+    res = db.styles.update_one({"code": code}, {"$set": allowed})
+    if not res.matched_count:
+        raise HTTPException(status_code=404, detail="style not found")
+    return {"ok": True, "updated": list(allowed)}
+
+
+CONTENT_COLLECTIONS = {"showcase": "showcase", "plans": "plans", "faq": "faq"}
+
+
+@app.get("/api/admin/content/{key}")
+def admin_content_get(key: str, x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    col = CONTENT_COLLECTIONS.get(key)
+    if not col:
+        raise HTTPException(status_code=404, detail="unknown content")
+    items = list(db[col].find({}, {"_id": 0}).sort("order", ASCENDING))
+    return {"items": items}
+
+
+@app.put("/api/admin/content/{key}")
+def admin_content_put(key: str, payload: dict[str, Any], x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    col = CONTENT_COLLECTIONS.get(key)
+    if not col:
+        raise HTTPException(status_code=404, detail="unknown content")
+    items = payload.get("items")
+    if not isinstance(items, list) or not items:
+        raise HTTPException(status_code=400, detail="items must be a non-empty list")
+    db[col].delete_many({})
+    db[col].insert_many([{k: v for k, v in it.items() if k != "_id"} for it in items])
+    return {"ok": True, "count": len(items)}
+
+
+@app.post("/api/admin/prompt-preview/{code}")
+def admin_prompt_preview(code: str, x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    """Запускает генерацию превью стиля в фоне (без блокировки запроса)."""
+    admin_guard(x_admin_token)
+    doc = db.styles.find_one({"code": code}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="style not found")
+    import threading, subprocess as sp
+    def run() -> None:
+        sp.run(["/home/andrey/sites/vitrina/api/.venv/bin/python",
+                "/home/andrey/sites/vitrina/api/gen_one_style.py", code],
+               capture_output=True)
+    threading.Thread(target=run, daemon=True).start()
+    return {"ok": True, "started": code}
 
 # --- отдача собранного фронтенда (dist) с того же origin ---
 DIST = Path(__file__).resolve().parent.parent / "dist"

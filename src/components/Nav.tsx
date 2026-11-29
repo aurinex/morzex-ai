@@ -1,68 +1,62 @@
 import { useEffect, useState } from "react";
-import { Command, Moon, Sun, Zap } from "lucide-react";
-import { cn } from "@/lib/cn";
-import { GlowButton, Kbd } from "@/components/ui";
+import { IconMoon, IconSun } from "@tabler/icons-react";
 
 const LINKS = [
-  { href: "#showcase", label: "Витрина" },
-  { href: "#funnels", label: "Фотоворонка" },
-  { href: "#features", label: "Возможности" },
+  { href: "#styles", label: "Стили" },
+  { href: "#cards", label: "Примеры" },
+  { href: "#how", label: "Как работает" },
   { href: "#pricing", label: "Тарифы" },
   { href: "#faq", label: "Вопросы" },
 ];
 
-export function Nav({ theme, onToggleTheme, onOpenPalette }: { theme: "dark" | "light"; onToggleTheme: () => void; onOpenPalette: () => void }) {
+export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme: () => void }) {
   const [scrolled, setScrolled] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => {
-      const top = window.scrollY;
-      const h = document.documentElement.scrollHeight - window.innerHeight;
-      setScrolled(top > 24);
-      setProgress(h > 0 ? top / h : 0);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-300", scrolled ? "py-2" : "py-4")}>
-      <div className="container-x">
-        <div className={cn("flex items-center justify-between gap-3 rounded-full border px-4 py-2.5 transition-all duration-300", scrolled ? "glass border-border shadow-[var(--shadow-md)]" : "border-transparent")}>
-          <a href="#top" className="flex items-center gap-2 font-display text-sm tracking-[0.16em] uppercase">
-            <span className="grid size-7 place-items-center rounded-full bg-accent text-accent-fg">
-              <Zap className="size-4" />
-            </span>
-            Vitrina
-          </a>
+    <header className={`sticky top-0 z-50 border-b transition-colors ${scrolled ? "border-border bg-bg/85 backdrop-blur-md" : "border-transparent"}`}>
+      <div className="container-x flex h-16 items-center justify-between gap-6">
+        <a href="#top" className="flex items-baseline gap-2">
+          <span className="font-display text-[19px] tracking-tight text-fg">vitrina</span>
+          <span className="hidden font-mono text-[10.5px] uppercase tracking-[0.14em] text-fg-subtle sm:inline">ai cards</span>
+        </a>
 
-          <nav className="hidden items-center gap-1 lg:flex">
-            {LINKS.map((l) => (
-              <a key={l.href} href={l.href} className="rounded-full px-3 py-1.5 text-sm text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg">
-                {l.label}
-              </a>
-            ))}
-          </nav>
+        <nav className="hidden items-center gap-7 md:flex">
+          {LINKS.map((l) => (
+            <a key={l.href} href={l.href} className="text-[14px] text-fg-muted transition-colors hover:text-fg">{l.label}</a>
+          ))}
+        </nav>
 
-          <div className="flex items-center gap-2">
-            <button onClick={onOpenPalette} className="hidden items-center gap-2 rounded-full border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:text-fg sm:flex" aria-label="Открыть меню">
-              <Command className="size-3.5" />
-              <Kbd>K</Kbd>
-            </button>
-            <button onClick={onToggleTheme} className="grid size-9 place-items-center rounded-full border border-border bg-surface-2 text-fg-muted transition-colors hover:text-fg" aria-label="Сменить тему">
-              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </button>
-            <GlowButton href="#demo" className="hidden px-4 py-2 text-sm sm:inline-flex">
-              Попробовать
-            </GlowButton>
-          </div>
+        <div className="flex items-center gap-2">
+          <button onClick={onToggleTheme} aria-label="Сменить тему"
+            className="grid size-9 place-items-center rounded-sm border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg">
+            {theme === "dark" ? <IconSun size={17} stroke={1.6} /> : <IconMoon size={17} stroke={1.6} />}
+          </button>
+          <a href="#cta" className="btn btn-ghost btn-sm hidden sm:inline-flex">Создать карточку</a>
+          <button onClick={() => setOpen((v) => !v)} aria-label="Меню"
+            className="grid size-9 place-items-center rounded-sm border border-border text-fg-muted md:hidden">
+            <span className="text-lg leading-none">{open ? "×" : "≡"}</span>
+          </button>
         </div>
       </div>
-      <div className="mx-auto mt-2 h-px w-full max-w-[1240px] bg-border">
-        <div className="h-px origin-left bg-accent transition-transform duration-150" style={{ transform: `scaleX(${progress})` }} />
-      </div>
+
+      {open && (
+        <div className="border-t border-border bg-bg md:hidden">
+          <div className="container-x flex flex-col py-2">
+            {LINKS.map((l) => (
+              <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="border-b border-border py-3 text-sm text-fg-muted last:border-0">{l.label}</a>
+            ))}
+            <a href="#cta" onClick={() => setOpen(false)} className="btn btn-primary my-3">Создать карточку</a>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
