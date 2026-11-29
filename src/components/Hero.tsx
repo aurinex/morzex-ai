@@ -1,47 +1,97 @@
+import { useEffect, useState } from "react";
 import { IconArrowRight, IconCheck } from "@tabler/icons-react";
 
+const DECK = [
+  { src: "/img/s01.webp", alt: "Сумка кожаная" },
+  { src: "/img/s02.webp", alt: "Кресло велюр" },
+  { src: "/img/s03.webp", alt: "Парфюм" },
+  { src: "/img/s05.webp", alt: "Рюкзак городской" },
+];
+
 export function Hero() {
+  const [i, setI] = useState(0);
+  const [hover, setHover] = useState(false);
+
+  useEffect(() => {
+    if (hover) return;
+    const t = setInterval(() => setI((v) => (v + 1) % DECK.length), 3800);
+    return () => clearInterval(t);
+  }, [hover]);
+
+  const slots = (idx: number) => {
+    const rel = (idx - i + DECK.length) % DECK.length;
+    if (rel === 0) return { x: 0, y: 0, r: 0, s: 1, z: 30, o: 1 };
+    if (rel === 1) return { x: hover ? 78 : 42, y: hover ? 4 : 10, r: hover ? 8 : 6, s: 0.97, z: 20, o: 1 };
+    if (rel === 2) return { x: hover ? -78 : -42, y: hover ? 12 : 20, r: hover ? -8 : -6, s: 0.94, z: 10, o: 1 };
+    return { x: 0, y: 0, r: 0, s: 0.86, z: 0, o: 0 };
+  };
+
   return (
     <section id="top">
-      <div className="container-x grid gap-12 pt-12 pb-14 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:pt-20 lg:pb-20">
+      <div className="container-x grid gap-10 pt-10 pb-14 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-14 lg:pt-16 lg:pb-20">
         <div>
-          <p className="eyebrow">Карточки товара для Wildberries и Ozon</p>
+          <p className="eyebrow text-fg-muted">Карточки товара для Wildberries и Ozon</p>
           <h1 className="display-xl mt-5 text-fg">
             Карточка,<br />которую<br /><span className="text-accent-strong">хочется открыть</span>
           </h1>
-          <p className="mt-6 max-w-[46ch] text-[16.5px] leading-relaxed text-fg-muted">
+          <p className="mt-6 max-w-[44ch] text-[16.5px] leading-relaxed text-fg-muted">
             Загрузите фото товара и получите обложку с галереей из шести слайдов:
             сцена, инфографика, детали. Дизайнер и фотостудия не нужны.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center gap-3">
             <a href="#cta" className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></a>
             <a href="#styles" className="btn btn-ghost">Посмотреть стили</a>
           </div>
-          <ul className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-fg-muted">
-            {["3 бесплатные генерации", "Комплект из 6 слайдов", "Формат 3:4"].map((t, i) => (
+          <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-fg-muted">
+            {["3 бесплатные генерации", "Комплект из 6 слайдов", "Формат 3:4"].map((t, k) => (
               <li key={t} className="flex items-center gap-2">
-                {i > 0 && <span className="mr-1 hidden size-1 rounded-full bg-fg-subtle sm:block" />}
+                {k > 0 && <span className="mr-1 hidden size-1 rounded-full bg-fg-subtle sm:block" />}
                 <IconCheck size={15} stroke={2} className="text-accent-strong" /> {t}
               </li>
             ))}
           </ul>
         </div>
 
-        <div>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <figure className="col-span-2 overflow-hidden rounded-lg border border-border bg-surface">
-              <img src="/img/p1.webp" alt="Карточка: кроссовки" className="aspect-[2/3] w-full object-cover" />
-            </figure>
-            <figure className="overflow-hidden rounded-lg border border-border bg-surface">
-              <img src="/img/p2.webp" alt="Карточка: крем" className="aspect-[2/3] w-full object-cover" loading="lazy" />
-            </figure>
-            <figure className="overflow-hidden rounded-lg border border-border bg-surface">
-              <img src="/img/p4.webp" alt="Карточка: кресло" className="aspect-[2/3] w-full object-cover" loading="lazy" />
-            </figure>
+        <div
+          className="mx-auto w-full max-w-[400px]"
+          onMouseEnter={() => setHover(true)}
+          onMouseLeave={() => setHover(false)}
+        >
+          <div className="relative h-[280px] sm:h-[320px] lg:h-[360px]">
+            {DECK.map((c, idx) => {
+              const p = slots(idx);
+              return (
+                <figure
+                  key={c.src}
+                  className="absolute left-1/2 top-1/2 w-[190px] origin-center overflow-hidden rounded-md border border-border bg-surface shadow-[0_18px_40px_-24px_rgba(0,0,0,.75)] transition-all duration-700 ease-out sm:w-[230px] lg:w-[250px]"
+                  style={{
+                    transform: `translate(calc(-50% + ${p.x}px), calc(-50% + ${p.y}px)) rotate(${p.r}deg) scale(${p.s})`,
+                    zIndex: p.z,
+                    opacity: p.o,
+                    transitionTimingFunction: "cubic-bezier(.22,.61,.36,1)",
+                  }}
+                >
+                  <img src={c.src} alt={c.alt} className="aspect-[3/4] w-full object-cover" loading={idx === i ? "eager" : "lazy"} />
+                </figure>
+              );
+            })}
           </div>
-          <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-fg-subtle">
-            Сгенерировано в Vitrina · 6 слайдов за 40 секунд
-          </p>
+
+          <div className="mx-auto mt-4 flex max-w-[250px] items-center justify-between gap-3">
+            <p className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.12em] text-fg-subtle">
+              Обложка + 6 слайдов · 40 секунд
+            </p>
+            <div className="flex gap-1.5">
+              {DECK.map((c, idx) => (
+                <button
+                  key={c.src}
+                  onClick={() => setI(idx)}
+                  aria-label={`Пример ${idx + 1}`}
+                  className={`h-1.5 rounded-full transition-all ${idx === i ? "w-6 bg-accent" : "w-1.5 bg-border-strong hover:bg-fg-subtle"}`}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>
