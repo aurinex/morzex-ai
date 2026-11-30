@@ -56,6 +56,10 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+START_MONOTONIC = time.monotonic()
+PACKAGE_JSON = Path(__file__).resolve().parent.parent / "package.json"
+
+
 @app.on_event("startup")
 def on_startup() -> None:
     db.showcase.create_index([("order", ASCENDING)])
@@ -74,6 +78,18 @@ def health() -> dict[str, Any]:
         "status": "ok" if mongo_ok else "degraded",
         "mongo": {"ok": mongo_ok, "version": version, "db": DB_NAME},
         "time": now().isoformat(),
+    }
+
+
+@app.get("/api/version")
+def version() -> dict[str, Any]:
+    try:
+        app_version = json.loads(PACKAGE_JSON.read_text(encoding="utf-8")).get("version", "unknown")
+    except Exception:  # noqa: BLE001
+        app_version = "unknown"
+    return {
+        "version": app_version,
+        "uptime_seconds": round(time.monotonic() - START_MONOTONIC, 3),
     }
 
 
