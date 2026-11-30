@@ -4,6 +4,9 @@ import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
 import { Ticker } from "@/components/Ticker";
 import { Stats } from "@/components/Stats";
+import { BeforeAfter } from "@/components/BeforeAfter";
+import { Spotlight } from "@/components/Spotlight";
+import { useMagnetic } from "@/components/Magnetic";
 import { Demo } from "@/components/Demo";
 import { Funnel } from "@/components/Funnel";
 import { Styles } from "@/components/Styles";
@@ -28,6 +31,8 @@ export default function App() {
 
   const toggle = useCallback(() => setTheme((t) => (t === "dark" ? "light" : "dark")), []);
 
+  useMagnetic();
+
   if (window.location.pathname.replace(/\/+$/, "") === "/admin") {
     return (
       <>
@@ -40,11 +45,13 @@ export default function App() {
 
   return (
     <div className="grain">
+      <Spotlight />
       <Nav theme={theme} onToggleTheme={toggle} />
       <main>
         <Hero />
         <Ticker items={["6 изображений из одного фото","48 стилей","3 генерации бесплатно","40 секунд на комплект","WB · Ozon · Яндекс Маркет"]} tone="lime" />
         <Stats />
+        <BeforeAfter />
         <Demo />
         <Funnel />
         <Styles />

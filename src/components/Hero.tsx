@@ -33,18 +33,24 @@ export function Hero() {
       <span className="blob left-1/3 bottom-0 size-[220px] bg-accent-3 opacity-30 animate-[drift_22s_ease-in-out_infinite]" />
       <div className="container-x relative grid gap-10 pt-10 pb-14 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-14 lg:pt-16 lg:pb-20">
         <div>
-          <p className="eyebrow text-fg-muted">Карточки товара для Wildberries и Ozon</p>
-          <h1 className="display-xl mt-5 text-fg">
+          <h1 className="display-xl text-fg">
             Карточка,<br />которую<br /><span className="text-hl">хочется открыть</span>
           </h1>
-          <p className="mt-6 max-w-[44ch] text-[16.5px] leading-relaxed text-fg-muted">
-            Фото товара на входе — шесть готовых изображений на выходе. Без дизайнера.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <a href="#cta" className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></a>
             <a href="#styles" className="btn btn-ghost">Посмотреть стили</a>
           </div>
-          <p className="mt-6 font-mono text-[12px] uppercase tracking-[0.14em] text-fg/60">Без карты · без подписки · 3 карточки бесплатно</p>
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            {[
+              { t: "без карты и подписки", cls: "bg-surface text-fg" },
+              { t: "3 карточки бесплатно", cls: "bg-accent-2 text-ink" },
+            ].map((b) => (
+              <span key={b.t} className={`inline-flex items-center gap-2 rounded-md border-2 border-ink px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] shadow-[3px_3px_0_var(--ink)] transition-transform hover:-translate-y-0.5 ${b.cls}`}>
+                <span className="grid size-4 place-items-center rounded-full bg-ink/10 text-[10px]">✦</span>
+                {b.t}
+              </span>
+            ))}
+          </div>
         </div>
 
         <div
