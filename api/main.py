@@ -4,6 +4,7 @@ FastAPI + MongoDB (192.168.51.254:27017, db=vitrina)
 
 Эндпоинты:
   GET  /api/health          — состояние сервиса и Mongo
+  GET  /api/version         — версия из package.json и uptime процесса
   GET  /api/showcase        — карточки товаров для бегущих строк
   GET  /api/plans           — тарифы
   GET  /api/stats           — цифры для KPI-блока
