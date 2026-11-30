@@ -135,13 +135,18 @@ DEMO_MAX_RUNNING = 3
 def demo_prompt(req: DemoRequest) -> str:
     style_doc = db.styles.find_one({"code": req.style}) if req.style else None
     if style_doc:
+        base = (style_doc.get("prompt") or "").strip()
+        head = (
+            f"Товар: {req.product} (категория: {req.category}). "
+            "Сохрани форму, цвет и фактуру товара без изменений. "
+        )
+        if base:
+            # полный авторский промпт стиля + подстановка товара, держимся в лимите провайдера
+            merged = f"{head}\n{base}"
+            return merged[:3900]
         return (
-            f"Создай профессиональную продающую карточку товара для маркетплейса (Wildberries / Ozon).\n"
-            f"Товар: {req.product} (категория: {req.category}).\n"
-            f"Стиль съёмки и оформления: {style_doc['name']} — {style_doc['desc']}.\n"
-            "Требования: товар — главный объект, крупно и детализировано, форма и цвет без изменений; "
-            "профессиональный рекламный свет; чистая композиция; не более трёх коротких подписей на русском; "
-            "без выдуманных характеристик и гарантий; вертикальный кадр 3:4.5, безопасные поля 40 px."
+            f"{head}\nСтиль: {style_doc['name']} — {style_doc['desc']}. "
+            "Вертикальный кадр 3:4.5, не более трёх подписей на русском, без выдуманных характеристик."
         )
     doc = db.prompts.find_one({"code": "card_main"})
     template = doc["template"] if doc else (
@@ -180,23 +185,30 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
             ref_path = None
 
     payload = json.dumps({"model": "gpt-image-2.6-flare", "prompt": prompt, "n": 1, "size": "1024x1536"})
-    attempts = 1 if ref_path else 2
+    attempts = 2 if ref_path else 3
     try:
         for attempt in range(attempts):
             if ref_path and ref_path.exists():
-                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer ***",
+                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer {key}",
                        "-F", "model=gpt-image-2.6-flare", "-F", f"image=@{ref_path}",
                        "-F", f"prompt={prompt}", "-F", "size=1024x1536",
                        "https://api.marketllmapi.ru/v1/images/edits"]
             else:
-                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer ***",
+                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer {key}",
                        "-H", "Content-Type: application/json", "-d", payload,
                        "https://api.marketllmapi.ru/v1/images/generations"]
             proc = subprocess.run(cmd, capture_output=True)
+            raw = proc.stdout.decode(errors="replace")
             try:
-                b64 = (json.loads(proc.stdout.decode()).get("data") or [{}])[0]["b64_json"]
+                b64 = (json.loads(raw).get("data") or [{}])[0]["b64_json"]
             except Exception:
-                time.sleep(2 + attempt * 3)
+                try:
+                    with open("/tmp/vitrina-provider.log", "a") as fh:
+                        fh.write(f"{now().isoformat()} attempt={attempt} photo={bool(ref_path)} "
+                                 f"len={len(prompt)} resp={raw[:220]!r}\n")
+                except Exception:
+                    pass
+                time.sleep(3 + attempt * 4)
                 continue
             DEMO_IMG.mkdir(parents=True, exist_ok=True)
             png = DEMO_IMG / f"demo_{job_id}.png"
