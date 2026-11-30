@@ -3,6 +3,7 @@ import { Toaster } from "sonner";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
 import { Ticker } from "@/components/Ticker";
+import { Stats } from "@/components/Stats";
 import { Demo } from "@/components/Demo";
 import { Funnel } from "@/components/Funnel";
 import { Styles } from "@/components/Styles";
@@ -38,22 +39,24 @@ export default function App() {
   }
 
   return (
-    <>
+    <div className="grain">
       <Nav theme={theme} onToggleTheme={toggle} />
       <main>
         <Hero />
-        <Ticker />
+        <Ticker items={["6 изображений из одного фото","48 стилей","3 генерации бесплатно","40 секунд на комплект","WB · Ozon · Яндекс Маркет"]} tone="lime" />
+        <Stats />
         <Demo />
         <Funnel />
         <Styles />
         <Showcase />
         <How />
+        <Ticker items={["без дизайнера","без фотостудии","без подписки","A/B обложек","экспорт ZIP"]} tone="pink" reverse speed={38} compact />
         <Pricing />
         <Faq />
         <Footer />
       </main>
       <Toaster theme={theme} position="bottom-right"
         toastOptions={{ style: { background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" } }} />
-    </>
+    </div>
   );
 }

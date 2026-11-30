@@ -1,19 +1,25 @@
-const ITEMS = [
-  "6 слайдов из одного фото",
-  "стили под каждую категорию",
-  "без дизайнера",
-  "3 бесплатные генерации",
-  "формат 3:4 для WB и Ozon",
-  "40 секунд на комплект",
-];
+type Props = {
+  items: string[];
+  tone?: "lime" | "pink" | "cyan" | "ink";
+  reverse?: boolean;
+  speed?: number;
+  compact?: boolean;
+};
 
-export function Ticker() {
-  const row = [...ITEMS, ...ITEMS];
+const TONES: Record<string, string> = {
+  lime: "bg-accent-2 text-ink",
+  pink: "bg-accent text-white",
+  cyan: "bg-accent-3 text-ink",
+  ink: "bg-ink text-accent-2",
+};
+
+export function Ticker({ items, tone = "lime", reverse = false, speed = 46, compact = false }: Props) {
+  const row = [...items, ...items];
   return (
-    <div className="ticker py-2.5" aria-hidden="true">
-      <div className="ticker-track">
+    <div className={`ticker ${TONES[tone]} ${compact ? "py-1.5" : "py-2.5"}`} aria-hidden="true">
+      <div className="ticker-track" style={{ animationDuration: `${speed}s`, animationDirection: reverse ? "reverse" : "normal" }}>
         {row.map((t, i) => (
-          <span key={i} className="flex items-center gap-4 px-5 font-mono text-[12px] font-bold uppercase tracking-[0.12em]">
+          <span key={i} className={`flex items-center gap-4 px-5 font-mono uppercase tracking-[0.12em] ${compact ? "text-[11px]" : "text-[12px]"} font-bold`}>
             {t} <span className="text-[14px]">✦</span>
           </span>
         ))}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { IconArrowRight, IconCheck } from "@tabler/icons-react";
+import { IconArrowRight } from "@tabler/icons-react";
 
 const DECK = [
   { src: "/img/s01.webp", alt: "Сумка кожаная" },
@@ -28,9 +28,9 @@ export function Hero() {
 
   return (
     <section id="top" className="relative overflow-hidden">
-      <span className="blob -left-24 top-10 size-[320px] bg-accent opacity-40" />
-      <span className="blob right-0 top-40 size-[260px] bg-accent-5 opacity-40" />
-      <span className="blob left-1/3 bottom-0 size-[220px] bg-accent-3 opacity-30" />
+      <span className="blob -left-24 top-10 size-[320px] bg-accent opacity-40 animate-[drift_14s_ease-in-out_infinite]" />
+      <span className="blob right-0 top-40 size-[260px] bg-accent-5 opacity-40 animate-[drift_18s_ease-in-out_infinite_reverse]" />
+      <span className="blob left-1/3 bottom-0 size-[220px] bg-accent-3 opacity-30 animate-[drift_22s_ease-in-out_infinite]" />
       <div className="container-x relative grid gap-10 pt-10 pb-14 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-14 lg:pt-16 lg:pb-20">
         <div>
           <p className="eyebrow text-fg-muted">Карточки товара для Wildberries и Ozon</p>
@@ -38,21 +38,13 @@ export function Hero() {
             Карточка,<br />которую<br /><span className="text-hl">хочется открыть</span>
           </h1>
           <p className="mt-6 max-w-[44ch] text-[16.5px] leading-relaxed text-fg-muted">
-            Загрузите фото товара и получите комплект из шести изображений:
-            обложка, сцена, инфографика, детали. Дизайнер и фотостудия не нужны.
+            Фото товара на входе — шесть готовых изображений на выходе. Без дизайнера.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <a href="#cta" className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></a>
             <a href="#styles" className="btn btn-ghost">Посмотреть стили</a>
           </div>
-          <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-fg-muted">
-            {["3 бесплатные генерации", "Комплект из 6 изображений", "Формат 3:4"].map((t, k) => (
-              <li key={t} className="flex items-center gap-2">
-                {k > 0 && <span className="mr-1 hidden size-1 rounded-full bg-fg-subtle sm:block" />}
-                <IconCheck size={15} stroke={2} className="text-accent-strong" /> {t}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-6 font-mono text-[12px] uppercase tracking-[0.14em] text-fg/60">Без карты · без подписки · 3 карточки бесплатно</p>
         </div>
 
         <div
