@@ -59,9 +59,9 @@
 @layer components {
   .container-x { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: clamp(18px, 4vw, 36px); }
 
-  .display-xl { font-size: clamp(2.4rem, 6vw, 5rem); letter-spacing: -0.04em; }
-  .display-lg { font-size: clamp(1.9rem, 3.8vw, 3.1rem); letter-spacing: -0.035em; }
-  .display-md { font-size: clamp(1.3rem, 2.2vw, 1.7rem); }
+  .display-xl { font-size: clamp(2.2rem, 5.2vw, 4.4rem); letter-spacing: -0.04em; }
+  .display-lg { font-size: clamp(1.7rem, 3.2vw, 2.6rem); letter-spacing: -0.03em; }
+  .display-md { font-size: clamp(1.2rem, 1.8vw, 1.5rem); }
 
   .eyebrow { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent-2); font-weight: 700; }
 

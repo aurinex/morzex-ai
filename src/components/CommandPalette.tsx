@@ -28,13 +28,13 @@ export function CommandPalette({
       label="Команды"
       className="fixed inset-0 z-[100]"
       overlayClassName="fixed inset-0 bg-black/55 backdrop-blur-sm"
-      contentClassName="fixed left-1/2 top-[18vh] w-[92vw] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface shadow-[var(--shadow-lg)]"
+      contentClassName="fixed left-1/2 top-[18vh] w-[92vw] max-w-[35.0rem] -translate-x-1/2 overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface shadow-[var(--shadow-lg)]"
     >
       <Command.Input
         placeholder="Куда идём? Тарифы, демо, заявка…"
         className="w-full border-b border-border bg-transparent px-4 py-3.5 text-sm outline-none placeholder:text-fg-subtle"
       />
-      <Command.List className="max-h-[320px] overflow-y-auto p-2">
+      <Command.List className="max-h-[20.0rem] overflow-y-auto p-2">
         <Command.Empty className="px-3 py-6 text-center text-sm text-fg-subtle">Ничего не нашлось</Command.Empty>
         <Command.Group heading="Разделы" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[0.625rem] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-fg-subtle">
           {NAV.map((n) => (

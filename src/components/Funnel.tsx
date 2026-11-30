@@ -77,7 +77,7 @@ export function Funnel() {
             className="flex gap-4 px-[max(20px,calc((100vw-1160px)/2+40px))] overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory lg:overflow-visible lg:pb-0"
           >
             {SLIDES.map((s, i) => (
-              <figure key={s.n} className={`w-[74vw] shrink-0 snap-center transition-opacity duration-500 sm:w-[46vw] lg:w-[300px] ${active === i ? "opacity-100" : "opacity-100"}`}>
+              <figure key={s.n} className={`w-[74vw] shrink-0 snap-center transition-opacity duration-500 sm:w-[46vw] lg:w-[18.75rem] ${active === i ? "opacity-100" : "opacity-100"}`}>
                 <div className={`overflow-hidden rounded-md border bg-surface transition-colors ${active === i ? "border-accent" : "border-none"}`}>
                   <img src={s.src} alt={s.t} loading={i < 3 ? "eager" : "lazy"} className="aspect-[3/4.5] w-full object-cover" />
                 </div>

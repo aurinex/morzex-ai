@@ -47,14 +47,14 @@ export function Funnels() {
               Скролл превращается в горизонтальное движение — листайте, чтобы пройти все четыре шага.
             </p>
           </div>
-          <div className="mt-8 h-[2px] w-full overflow-hidden rounded-full bg-border">
+          <div className="mt-8 h-[0.125rem] w-full overflow-hidden rounded-full bg-border">
             <motion.div style={{ width: progress }} className="h-full bg-accent" />
           </div>
         </div>
 
         <motion.div ref={trackRef} style={{ x }} className="mt-8 flex gap-5 pl-[max(16px,calc((100vw-1240px)/2+clamp(16px,4vw,40px)))] pr-10">
           {STEPS.map((s) => (
-            <div key={s.n} className="w-[78vw] max-w-[560px] shrink-0">
+            <div key={s.n} className="w-[78vw] max-w-[35.0rem] shrink-0">
               <div className="glow-ring h-full rounded-[var(--radius-xl)] border border-border bg-surface p-8 shadow-[var(--shadow-lg)]">
                 <div className="flex items-start justify-between">
                   <span className="font-display text-6xl leading-none text-accent/25">{s.n}</span>
@@ -68,7 +68,7 @@ export function Funnels() {
               </div>
             </div>
           ))}
-          <div className="flex w-[70vw] max-w-[480px] shrink-0 items-center">
+          <div className="flex w-[70vw] max-w-[30.0rem] shrink-0 items-center">
             <div className="w-full rounded-[var(--radius-xl)] border border-dashed border-border-strong bg-surface/40 p-9 text-center">
               <p className="display-md">Готово</p>
               <p className="mt-3 text-fg-muted">Комплект лежит в ZIP, а обложки уже можно тестировать на CTR.</p>

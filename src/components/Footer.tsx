@@ -29,7 +29,7 @@ export function Footer() {
             Оставьте контакт — откроем доступ и покажем, как собрать комплект из шести слайдов под ваш товар.
           </p>
 
-          <form onSubmit={send} className="mt-7 flex max-w-[440px] flex-col gap-2.5 sm:flex-row">
+          <form onSubmit={send} className="mt-7 flex max-w-[27.5rem] flex-col gap-2.5 sm:flex-row">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Имя"
               className="h-11 flex-1 rounded-sm border border-none bg-surface px-3 text-[0.875rem] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
             <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Телефон или @telegram"
