@@ -24,7 +24,7 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
     <header className={`sticky top-0 z-50 border-b transition-colors ${scrolled ? "border-border bg-bg/85 backdrop-blur-md" : "border-transparent"}`}>
       <div className="container-x flex h-16 items-center justify-between gap-6">
         <a href="#top" className="flex items-baseline gap-2">
-          <span className="font-display text-[19px] tracking-tight text-fg">morzex</span>
+          <span className="rotate-3 rounded-md border-2 border-ink bg-accent-2 px-2 py-0.5 font-display text-[17px] font-extrabold tracking-tight text-ink shadow-[3px_3px_0_var(--ink)]">morzex</span>
           <span className="hidden font-mono text-[10.5px] uppercase tracking-[0.14em] text-fg-subtle sm:inline">ai cards</span>
         </a>
 
@@ -36,10 +36,10 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
 
         <div className="flex items-center gap-2">
           <button onClick={onToggleTheme} aria-label="Сменить тему"
-            className="grid size-9 place-items-center rounded-sm border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg">
+            className="grid size-9 place-items-center rounded-sm border-2 border-ink bg-surface text-fg shadow-[2px_2px_0_var(--ink)] transition-transform hover:-translate-y-0.5">
             {theme === "dark" ? <IconSun size={17} stroke={1.6} /> : <IconMoon size={17} stroke={1.6} />}
           </button>
-          <a href="#cta" className="btn btn-ghost btn-sm hidden sm:inline-flex">Создать карточку</a>
+          <a href="#cta" className="btn btn-primary btn-sm hidden sm:inline-flex">Создать карточку</a>
           <button onClick={() => setOpen((v) => !v)} aria-label="Меню"
             className="grid size-9 place-items-center rounded-sm border border-border text-fg-muted md:hidden">
             <span className="text-lg leading-none">{open ? "×" : "≡"}</span>

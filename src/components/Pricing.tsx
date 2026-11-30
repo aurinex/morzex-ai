@@ -21,22 +21,22 @@ export function Pricing() {
         <div className="mt-10 grid items-stretch gap-4 lg:grid-cols-3">
           {plans.map((p) => (
             <div key={p.code}
-              className={`flex h-full flex-col rounded-lg border p-6 ${p.highlight ? "border-accent bg-surface" : "border-none bg-surface"}`}>
+              className={`flex h-full flex-col rounded-lg border-2 border-ink p-6 shadow-[6px_6px_0_var(--ink)] ${p.highlight ? "bg-accent-soft" : "bg-surface"}`}>
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-[17px] text-fg">{p.name}</h3>
-                {p.highlight && <span className="chip bg-accent border-none text-white">выбирают чаще</span>}
+                {p.highlight && <span className="sticker rotate-2">выбирают чаще</span>}
               </div>
-              <p className="mt-2 text-[13px] text-fg-muted">{p.tagline}</p>
+              <p className="mt-2 text-[14px] text-fg/75">{p.tagline}</p>
 
               <p className="mt-5 flex items-baseline gap-1.5">
                 <span className="font-display text-[32px] leading-none text-fg">{money(p.price)}</span>
                 <span className="text-[13px] text-fg-subtle">{p.unit}</span>
               </p>
 
-              <ul className="mt-6 mb-7 space-y-2.5 text-[13.5px] text-fg-muted">
+              <ul className="mt-6 mb-7 space-y-3 text-[14.5px] text-fg/85">
                 {p.features.map((f) => (
                   <li key={f} className="flex gap-2">
-                    <IconCheck size={16} stroke={2} className="mt-0.5 shrink-0 text-accent" />
+                    <IconCheck size={18} stroke={2.6} className="mt-0.5 shrink-0 text-accent" />
                     <span>{f}</span>
                   </li>
                 ))}

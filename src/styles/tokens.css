@@ -1,104 +1,86 @@
-/* =============================================================================
-   VITRINA — DESIGN TOKENS
-   Единственный файл с цветами, шрифтами и геометрией.
-   Правь значения здесь — весь сайт перекрасится. HEX в компонентах нет.
-   ============================================================================= */
-
+/* VITRINA — DOPAMINE TOKENS: яркая палитра, жёсткие обводки, контраст */
 :root {
   --font-display: "Unbounded", "Druk Wide Cur", system-ui, sans-serif;
-  --font-body: "Manrope", "Involve", "Inter", system-ui, sans-serif;
+  --font-body: "Manrope", "Involve", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-
-  --tracking-display: -0.03em;
-  --leading-display: 1.02;
-  --leading-body: 1.6;
+  --tracking-display: -0.035em;
+  --leading-display: 0.98;
+  --leading-body: 1.58;
 }
 
-/* --------------------------------- DARK ---------------------------------- */
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101516;
-  --bg-deep: #0a0e0f;
-  --surface: #161c1d;
-  --surface-2: #1c2324;
-  --surface-3: #232b2c;
-
-  --fg: #f2f0ed;
-  --fg-muted: #a8a39d;
-  --fg-subtle: #7d7873;
-  --fg-inverse: #131313;
-
-  --accent: #E2241F;          /* базовый — яркий, энергичный */
-  --accent-hover: #F53A34;    /* +светлота, чуть больше насыщенности */
-  --accent-press: #C41A16;    /* глубже, «нажато» */
-  --accent-soft: rgba(226, 36, 31, 0.12);  /* фоновые подложки, бейджи */
-  --accent-line: rgba(226, 36, 31, 0.35);  /* бордеры, разделители, фокус */
-  --accent-fg: #FFFFFF;       /* текст/иконки НА акценте */
-
-  /* --accent: #e2241f;
-  --accent-hover: #ab0737;
-  --accent-press: #760225;
-  --accent-soft: rgba(147, 3, 46, 0.12);
-  --accent-line: rgba(147, 3, 46, 0.34);
-  --accent-fg: #fff7f9; */
-  --accent-text: #e2241f;  /* акцент для текста на тёмном: 4.9:1 */
-
-  --nborder: rgba(255, 255, 255, 0);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --ring: rgba(147, 3, 46, 0.5);
-
-  --success: #4fbd85;
-  --warning: #dda94a;
-  --danger: #d96363;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 24px 60px -28px rgba(0, 0, 0, 0.8);
-
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
+  --bg: #120A24;
+  --bg-deep: #0B0518;
+  --surface: #1B1133;
+  --surface-2: #241645;
+  --surface-3: #2E1C56;
+  --fg: #FFF9EE;
+  --fg-muted: #CBC0E4;
+  --fg-subtle: #9C90BA;
+  --fg-inverse: #120A24;
+  --ink: #0B0714;
+  --accent: #FF2E93;
+  --accent-hover: #FF56A8;
+  --accent-press: #E01479;
+  --accent-soft: rgba(255, 46, 147, 0.16);
+  --accent-line: rgba(255, 46, 147, 0.55);
+  --accent-fg: #FFFFFF;
+  --accent-text: #FF7FB8;
+  --accent-2: #C6FF00;
+  --accent-3: #22D3EE;
+  --accent-4: #FF8A00;
+  --accent-5: #7C4DFF;
+  --border: rgba(255, 249, 238, 0.16);
+  --border-strong: rgba(255, 249, 238, 0.42);
+  --ring: rgba(255, 46, 147, 0.8);
+  --success: #C6FF00;
+  --warning: #FFB800;
+  --danger: #FF5252;
+  --shadow-sm: 3px 3px 0 var(--ink);
+  --shadow-md: 6px 6px 0 var(--ink);
+  --shadow-lg: 10px 10px 0 var(--ink);
+  --radius-xs: 6px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
-
-  --section-y: clamp(64px, 7vw, 120px);
-  --container: 1160px;
+  --section-y: clamp(64px, 7vw, 116px);
+  --container: 1180px;
 }
 
-/* --------------------------------- LIGHT --------------------------------- */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #fffef9;
-  --bg-deep: #f5f3ea;
-  --surface: #ffffff;
-  --surface-2: #faf8f0;
-  --surface-3: #f0ede3;
-
-  --fg: #131619;
-  --fg-muted: #565c63;
-  --fg-subtle: #868c93;
-  --fg-inverse: #fffef9;
-
-  --accent: #0b5497;
-  --accent-hover: #0d64b4;
-  --accent-press: #094377;
-  --accent-soft: rgba(11, 84, 151, 0.09);
-  --accent-line: rgba(11, 84, 151, 0.28);
-  --accent-fg: #f4f9ff;
-  --accent-text: #0b5497;
-
-  --border: rgba(19, 22, 25, 0.1);
-  --border-strong: rgba(19, 22, 25, 0.18);
-  --ring: rgba(11, 84, 151, 0.42);
-
-  --success: #1f8a52;
-  --warning: #9a6b06;
-  --danger: #b93b3b;
-
-  --shadow-sm: 0 1px 2px rgba(19, 22, 25, 0.06);
-  --shadow-md: 0 8px 24px -14px rgba(19, 22, 25, 0.2);
-  --shadow-lg: 0 24px 60px -30px rgba(19, 22, 25, 0.26);
+  --bg: #FFF6E5;
+  --bg-deep: #FFEBC7;
+  --surface: #FFFFFF;
+  --surface-2: #FFF1D6;
+  --surface-3: #FFE3AE;
+  --fg: #14100C;
+  --fg-muted: #4C4237;
+  --fg-subtle: #7A6C5C;
+  --fg-inverse: #FFF6E5;
+  --ink: #14100C;
+  --accent: #FF2E93;
+  --accent-hover: #FF56A8;
+  --accent-press: #D11374;
+  --accent-soft: rgba(255, 46, 147, 0.14);
+  --accent-line: rgba(255, 46, 147, 0.5);
+  --accent-fg: #FFFFFF;
+  --accent-text: #C21468;
+  --accent-2: #B6E600;
+  --accent-3: #00C2D9;
+  --accent-4: #FF7A00;
+  --accent-5: #6A3BFF;
+  --border: rgba(20, 16, 12, 0.18);
+  --border-strong: rgba(20, 16, 12, 0.75);
+  --ring: rgba(255, 46, 147, 0.7);
+  --success: #4F9B00;
+  --warning: #B26A00;
+  --danger: #D32F2F;
+  --shadow-sm: 3px 3px 0 var(--ink);
+  --shadow-md: 6px 6px 0 var(--ink);
+  --shadow-lg: 10px 10px 0 var(--ink);
 }

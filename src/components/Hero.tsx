@@ -27,16 +27,19 @@ export function Hero() {
   };
 
   return (
-    <section id="top">
-      <div className="container-x grid gap-10 pt-10 pb-14 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-14 lg:pt-16 lg:pb-20">
+    <section id="top" className="relative overflow-hidden">
+      <span className="blob -left-24 top-10 size-[320px] bg-accent opacity-40" />
+      <span className="blob right-0 top-40 size-[260px] bg-accent-5 opacity-40" />
+      <span className="blob left-1/3 bottom-0 size-[220px] bg-accent-3 opacity-30" />
+      <div className="container-x relative grid gap-10 pt-10 pb-14 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-14 lg:pt-16 lg:pb-20">
         <div>
           <p className="eyebrow text-fg-muted">Карточки товара для Wildberries и Ozon</p>
           <h1 className="display-xl mt-5 text-fg">
-            Карточка,<br />которую<br /><span className="text-accent-strong">хочется открыть</span>
+            Карточка,<br />которую<br /><span className="text-hl">хочется открыть</span>
           </h1>
           <p className="mt-6 max-w-[44ch] text-[16.5px] leading-relaxed text-fg-muted">
-            Загрузите фото товара и получите обложку с галереей из шести слайдов:
-            сцена, инфографика, детали. Дизайнер и фотостудия не нужны.
+            Загрузите фото товара и получите комплект из шести изображений:
+            обложка, сцена, инфографика, детали. Дизайнер и фотостудия не нужны.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <a href="#cta" className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></a>
@@ -79,7 +82,7 @@ export function Hero() {
 
           <div className="mx-auto mt-4 flex max-w-[300px] items-center justify-between gap-3">
             <p className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.12em] text-fg-subtle">
-              Обложка + 6 слайдов · 40 секунд
+              Комплект: 6 изображений · 40 секунд
             </p>
             <div className="flex gap-1.5">
               {DECK.map((c, idx) => (

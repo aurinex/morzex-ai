@@ -38,10 +38,10 @@ export function Styles() {
             <button
               key={g.code}
               onClick={() => setActive(g.code)}
-              className={`shrink-0 rounded-sm border px-3.5 py-2 text-[13.5px] transition-colors ${
+              className={`shrink-0 rounded-sm border-2 px-3.5 py-2 text-[13.5px] font-bold transition-transform ${
                 active === g.code
-                  ? "border-accent-line bg-accent-soft text-fg"
-                  : "border-border text-fg-muted hover:border-border-strong hover:text-fg"
+                  ? "-translate-y-0.5 border-ink bg-accent-2 text-ink shadow-[3px_3px_0_var(--ink)]"
+                  : "border-ink bg-surface text-fg-muted shadow-[2px_2px_0_var(--ink)] hover:-translate-y-0.5 hover:text-fg"
               }`}
             >
               {g.name}
@@ -74,7 +74,7 @@ export function Styles() {
                   <span className="font-mono text-[10px] uppercase tracking-wider text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">выбрать</span>
                 </span>
                 {picked?.name === s.name && (
-                  <span className="absolute right-1.5 top-1.5 rounded-sm bg-accent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-accent-fg">выбрано</span>
+                  <span className="absolute right-1.5 top-1.5 rounded-sm border-2 border-ink bg-accent-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-ink">выбрано</span>
                 )}
               </button>
             ))}
