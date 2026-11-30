@@ -189,12 +189,12 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
     try:
         for attempt in range(attempts):
             if ref_path and ref_path.exists():
-                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer {key}",
+                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer ***",
                        "-F", "model=gpt-image-2.6-flare", "-F", f"image=@{ref_path}",
                        "-F", f"prompt={prompt}", "-F", "size=1024x1536",
                        "https://api.marketllmapi.ru/v1/images/edits"]
             else:
-                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer {key}",
+                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer ***",
                        "-H", "Content-Type: application/json", "-d", payload,
                        "https://api.marketllmapi.ru/v1/images/generations"]
             proc = subprocess.run(cmd, capture_output=True)
@@ -506,6 +506,78 @@ def admin_prompt_preview(code: str, x_admin_token: str | None = Header(default=N
                capture_output=True)
     threading.Thread(target=run, daemon=True).start()
     return {"ok": True, "started": code}
+
+
+# --------------------------------- КАНБАН ----------------------------------
+TASK_STATUSES = {"backlog", "doing", "review", "done"}
+
+
+class TaskIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    desc: str = Field(default="", max_length=600)
+    status: str = "backlog"
+    priority: str = "med"
+    tag: str = "прочее"
+
+
+class TaskPatch(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+    desc: str | None = Field(default=None, max_length=600)
+    status: str | None = None
+    priority: str | None = None
+    tag: str | None = None
+    order: int | None = None
+
+
+@app.get("/api/tasks")
+def tasks_list() -> dict[str, Any]:
+    items = list(db.tasks.find({}, {"_id": 0}).sort([("status", 1), ("order", 1)]))
+    return {"items": items, "count": len(items)}
+
+
+@app.post("/api/tasks")
+def task_create(payload: TaskIn, x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    status = payload.status if payload.status in TASK_STATUSES else "backlog"
+    last = db.tasks.find_one({"status": status}, sort=[("order", -1)]) or {}
+    doc = {
+        "id": uuid.uuid4().hex[:8],
+        "title": payload.title.strip(),
+        "desc": payload.desc.strip(),
+        "status": status,
+        "priority": payload.priority,
+        "tag": payload.tag,
+        "order": int(last.get("order", 0)) + 1,
+        "created_at": now(),
+        "updated_at": now(),
+    }
+    db.tasks.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@app.patch("/api/tasks/{task_id}")
+def task_patch(task_id: str, payload: TaskPatch, x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    data = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if data.get("status") and data["status"] not in TASK_STATUSES:
+        raise HTTPException(status_code=400, detail="bad status")
+    if not data:
+        raise HTTPException(status_code=400, detail="nothing to update")
+    data["updated_at"] = now()
+    res = db.tasks.update_one({"id": task_id}, {"$set": data})
+    if not res.matched_count:
+        raise HTTPException(status_code=404, detail="task not found")
+    return {"ok": True, "updated": list(data)}
+
+
+@app.delete("/api/tasks/{task_id}")
+def task_delete(task_id: str, x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    res = db.tasks.delete_one({"id": task_id})
+    if not res.deleted_count:
+        raise HTTPException(status_code=404, detail="task not found")
+    return {"ok": True}
 
 # --- картинки: всегда из public/img, чтобы свежие генерации были доступны сразу ---
 PUBLIC_IMG = Path(__file__).resolve().parent.parent / "public" / "img"

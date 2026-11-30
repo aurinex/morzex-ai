@@ -116,7 +116,10 @@ export function Admin() {
             <a href="/" className="font-display text-[1.0625rem]">vitrina</a>
             <span className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-fg-subtle">admin</span>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={() => { localStorage.removeItem(KEY); setAuthed(false); setToken(""); }}>Выйти</button>
+          <div className="flex items-center gap-2">
+            <a href="/board" className="btn btn-ghost btn-sm">Доска</a>
+            <button className="btn btn-ghost btn-sm" onClick={() => { localStorage.removeItem(KEY); setAuthed(false); setToken(""); }}>Выйти</button>
+          </div>
         </div>
       </header>
 
