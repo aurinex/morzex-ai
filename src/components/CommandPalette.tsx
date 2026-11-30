@@ -36,7 +36,7 @@ export function CommandPalette({
       />
       <Command.List className="max-h-[320px] overflow-y-auto p-2">
         <Command.Empty className="px-3 py-6 text-center text-sm text-fg-subtle">Ничего не нашлось</Command.Empty>
-        <Command.Group heading="Разделы" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-fg-subtle">
+        <Command.Group heading="Разделы" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[0.625rem] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-fg-subtle">
           {NAV.map((n) => (
             <Command.Item
               key={n.id}
@@ -51,7 +51,7 @@ export function CommandPalette({
             </Command.Item>
           ))}
         </Command.Group>
-        <Command.Group heading="Действия" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-fg-subtle">
+        <Command.Group heading="Действия" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[0.625rem] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-fg-subtle">
           <Command.Item
             value="сменить тему"
             onSelect={() => { onToggleTheme(); onOpenChange(false); }}

@@ -19,11 +19,11 @@ export function Faq() {
             <div key={it.order}>
               <button onClick={() => setOpen(open === i ? null : i)}
                 className="flex w-full items-start justify-between gap-4 py-4 text-left cursor-pointer transition-all">
-                <span className="text-[15.5px] text-fg">{it.q}</span>
+                <span className="text-[0.9688rem] text-fg">{it.q}</span>
                 <IconPlus size={18} stroke={1.6}
                   className={`mt-0.5 shrink-0 text-fg-subtle transition-transform ${open === i ? "rotate-45" : ""}`} />
               </button>
-              {open === i && <p className="max-w-[62ch] pb-5 text-[14.5px] text-fg-muted">{it.a}</p>}
+              {open === i && <p className="max-w-[62ch] pb-5 text-[0.9062rem] text-fg-muted">{it.a}</p>}
             </div>
           ))}
         </div>

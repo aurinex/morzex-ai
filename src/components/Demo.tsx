@@ -118,9 +118,9 @@ export function Demo() {
                 value={product}
                 onChange={(e) => setProduct(e.target.value)}
                 placeholder={photo ? "Описание: белые кожаные кроссовки на белой подошве" : "Например: Кроссовки белые"}
-                className="h-11 w-full rounded-sm bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none"
+                className="h-11 w-full rounded-sm bg-surface px-3 text-[0.875rem] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none"
               />
-              <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-sm bg-surface px-3 text-[13px] text-fg-muted transition-colors hover:border-border-strong hover:text-fg">
+              <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-sm bg-surface px-3 text-[0.8125rem] text-fg-muted transition-colors hover:border-border-strong hover:text-fg">
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
                 <><IconUpload size={15} /> {photoName ? "Заменить" : "Загрузить фото"}</>
               </label>
@@ -128,17 +128,17 @@ export function Demo() {
             {photo && (
               <div className="flex items-center gap-3 rounded-sm border border-border bg-surface-2 p-2">
                 <img src={photo} alt="Ваше фото" className="size-12 rounded-sm object-cover" />
-                <p className="min-w-0 flex-1 truncate text-[12px] text-fg-muted">{photoName}</p>
-                <button type="button" onClick={() => pickPhoto(null)} className="text-[12px] text-fg-subtle hover:text-fg">Убрать</button>
+                <p className="min-w-0 flex-1 truncate text-[0.75rem] text-fg-muted">{photoName}</p>
+                <button type="button" onClick={() => pickPhoto(null)} className="text-[0.75rem] text-fg-subtle hover:text-fg">Убрать</button>
               </div>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
               <select value={category} onChange={(e) => setCategory(e.target.value)}
-                className="h-11 w-full rounded-sm bg-surface px-3 text-[14px] text-fg focus:border-accent-line focus:outline-none">
+                className="h-11 w-full rounded-sm bg-surface px-3 text-[0.875rem] text-fg focus:border-accent-line focus:outline-none">
                 {CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
               <select value={style} onChange={(e) => setStyle(e.target.value)}
-                className="h-11 w-full rounded-sm bg-surface px-3 text-[14px] text-fg focus:border-accent-line focus:outline-none">
+                className="h-11 w-full rounded-sm bg-surface px-3 text-[0.875rem] text-fg focus:border-accent-line focus:outline-none">
                 <option value="">Без стиля — авто</option>
                 {groups.map((g) => (
                   <optgroup key={g.code} label={g.name}>
@@ -152,25 +152,25 @@ export function Demo() {
             </button>
             {used && (
               <div className="space-y-2">
-                <p className="text-[12px] text-fg-subtle">Одно демо на браузер — так очередь не забивается.</p>
+                <p className="text-[0.75rem] text-fg-subtle">Одно демо на браузер — так очередь не забивается.</p>
                 <a href="#cta" className="btn btn-ghost w-full">Создать полный комплект</a>
               </div>
             )}
           </form>
 
-          <p className="mt-3 font-mono text-[10.5px] uppercase tracking-[0.1em] text-fg/45">одна генерация · результат — ИИ</p>
+          <p className="mt-3 font-mono text-[0.6562rem] uppercase tracking-[0.1em] text-fg/45">одна генерация · результат — ИИ</p>
         </div>
 
         <div className="rounded-lg bg-surface p-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-subtle">{job?.status === "done" ? "Результат" : "Очередь"}</p>
-            <span className="font-mono text-[11px] text-fg-subtle">{job?.elapsed ? `${job.status === "done" ? "готово за" : "прошло"} ${job.elapsed.toFixed(0)} с` : "—"}</span>
+            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-fg-subtle">{job?.status === "done" ? "Результат" : "Очередь"}</p>
+            <span className="font-mono text-[0.6875rem] text-fg-subtle">{job?.elapsed ? `${job.status === "done" ? "готово за" : "прошло"} ${job.elapsed.toFixed(0)} с` : "—"}</span>
           </div>
 
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
             <div className={`h-full transition-all duration-700 ${failed ? "bg-danger" : "bg-accent"}`} style={{ width: `${job ? Math.max(4, pct) : 0}%` }} />
           </div>
-          <div className="mt-2 flex items-center justify-between text-[12.5px]">
+          <div className="mt-2 flex items-center justify-between text-[0.7812rem]">
             <span className={failed ? "text-danger" : "text-fg-muted"}>{failed ? "Провайдер не ответил — попробуйте ещё раз" : (job?.stage ?? (busy ? "Ставим в очередь…" : "Ожидание запуска"))}</span>
             <span className="font-mono text-fg-subtle">{job ? `${pct}%` : ""}</span>
           </div>
@@ -180,7 +180,7 @@ export function Demo() {
               <>
                 <img src={job.image} alt={job.product} className="aspect-[3/4.5] w-full object-cover" />
                 {job.cached && (
-                  <p className="border-t border-border bg-surface-2 px-3 py-1.5 text-[11px] text-fg-subtle">
+                  <p className="border-t border-border bg-surface-2 px-3 py-1.5 text-[0.6875rem] text-fg-subtle">
                     Провайдер не ответил — показан похожий результат из кэша
                   </p>
                 )}
@@ -190,7 +190,7 @@ export function Demo() {
                 <img src="/img/s01.webp" alt="Пример результата" className="absolute inset-0 size-full object-cover opacity-25" />
                 <div className="relative">
                   <IconBolt size={26} stroke={1.4} className="mx-auto text-fg-muted" />
-                  <p className="mt-2 text-[13px] text-fg-muted">
+                  <p className="mt-2 text-[0.8125rem] text-fg-muted">
                     {busy ? "Картинка появится здесь, когда провайдер ответит" : failed ? "Генерация не удалась. Запустите ещё раз — очередь свободна" : "Пример результата — ваша карточка появится здесь"}
                   </p>
                 </div>

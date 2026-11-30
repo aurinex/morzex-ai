@@ -25,26 +25,26 @@ export function Footer() {
       <div className="container-x grid gap-10 py-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-20">
         <div>
           <h2 className="display-lg max-w-[24ch] text-fg">Сделайте первую карточку бесплатно</h2>
-          <p className="mt-4 max-w-[42ch] text-[15px] text-fg-muted">
+          <p className="mt-4 max-w-[42ch] text-[0.9375rem] text-fg-muted">
             Оставьте контакт — откроем доступ и покажем, как собрать комплект из шести слайдов под ваш товар.
           </p>
 
           <form onSubmit={send} className="mt-7 flex max-w-[440px] flex-col gap-2.5 sm:flex-row">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Имя"
-              className="h-11 flex-1 rounded-sm border border-none bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
+              className="h-11 flex-1 rounded-sm border border-none bg-surface px-3 text-[0.875rem] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
             <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Телефон или @telegram"
-              className="h-11 flex-1 rounded-sm border border-none bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
+              className="h-11 flex-1 rounded-sm border border-none bg-surface px-3 text-[0.875rem] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
             <button disabled={busy} className="btn border-none btn-primary h-11 disabled:opacity-60">{busy ? "Отправка…" : "Отправить"}</button>
           </form>
 
-          <p className="mt-3 text-[12px] text-fg-subtle">
+          <p className="mt-3 text-[0.75rem] text-fg-subtle">
             Изображения генерируются ИИ и содержат метку C2PA. Не публикуйте превью с водяным знаком.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 text-[13.5px] lg:justify-items-end">
+        <div className="grid grid-cols-2 gap-8 text-[0.8438rem] lg:justify-items-end">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-fg-subtle">Продукт</p>
+            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.16em] text-fg-subtle">Продукт</p>
             <ul className="mt-3 space-y-2 text-fg-muted">
               <li><a href="#styles" className="hover:text-fg">Стили</a></li>
               <li><a href="#cards" className="hover:text-fg">Примеры</a></li>
@@ -53,7 +53,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-fg-subtle">Компания</p>
+            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.16em] text-fg-subtle">Компания</p>
             <ul className="mt-3 space-y-2 text-fg-muted">
               <li><a href="#cta" className="hover:text-fg">Связаться</a></li>
               <li><a href="/admin" className="hover:text-fg">Админка</a></li>
@@ -64,7 +64,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-border">
-        <div className="container-x flex flex-wrap items-center justify-between gap-3 py-5 text-[12px] text-fg-subtle">
+        <div className="container-x flex flex-wrap items-center justify-between gap-3 py-5 text-[0.75rem] text-fg-subtle">
           <span>© {new Date().getFullYear()} morzex</span>
           <span className="font-mono">Wildberries · Ozon · Яндекс Маркет</span>
         </div>

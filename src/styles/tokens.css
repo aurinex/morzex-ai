@@ -47,8 +47,8 @@
   --radius-lg: 22px;
   --radius-xl: 28px;
   --radius-pill: 999px;
-  --section-y: clamp(64px, 7vw, 116px);
-  --container: 1180px;
+  --section-y: clamp(4rem, 7vw, 7.25rem);
+  --container: 73.75rem;
 }
 
 :root[data-theme="light"] {

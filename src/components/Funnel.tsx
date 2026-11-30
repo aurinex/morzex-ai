@@ -63,10 +63,10 @@ export function Funnel() {
               <h2 className="display-md mt-3 text-fg">Один товар — шесть слайдов</h2>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md border-2 border-ink bg-accent-2 px-2.5 py-1 font-mono text-[11px] font-bold tracking-[0.1em] text-ink shadow-[2px_2px_0_var(--ink)]">
+              <span className="rounded-md border-2 border-ink bg-accent-2 px-2.5 py-1 font-mono text-[0.6875rem] font-bold tracking-[0.1em] text-ink shadow-[2px_2px_0_var(--ink)]">
                 {String(active + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
               </span>
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-fg/50">листайте →</span>
+              <span className="font-mono text-[0.6562rem] uppercase tracking-[0.12em] text-fg/50">листайте →</span>
             </div>
           </div>
         </div>
@@ -82,10 +82,10 @@ export function Funnel() {
                   <img src={s.src} alt={s.t} loading={i < 3 ? "eager" : "lazy"} className="aspect-[3/4.5] w-full object-cover" />
                 </div>
                 <figcaption className="mt-3 flex items-start gap-3">
-                  <span className="font-mono text-[11px] text-fg-subtle">{s.n}</span>
+                  <span className="font-mono text-[0.6875rem] text-fg-subtle">{s.n}</span>
                   <span>
-                    <span className="block text-[13.5px] text-fg">{s.t}</span>
-                    <span className="mt-0.5 block text-[12px] text-fg-subtle">{s.d}</span>
+                    <span className="block text-[0.8438rem] text-fg">{s.t}</span>
+                    <span className="mt-0.5 block text-[0.75rem] text-fg-subtle">{s.d}</span>
                   </span>
                 </figcaption>
               </figure>

@@ -20,9 +20,9 @@ function Row({
             <div className="overflow-hidden rounded-md bg-surface">
               <img src={it.image} alt={it.title} loading="lazy" className="aspect-[3/4.5] w-full object-cover" />
             </div>
-            {/* <figcaption className="mt-2 flex items-center justify-between gap-2 text-[12.5px]">
+            {/* <figcaption className="mt-2 flex items-center justify-between gap-2 text-[0.7812rem]">
               <span className="truncate text-fg-muted">{it.title}</span>
-              <span className="shrink-0 font-mono text-[11px] text-fg-subtle">{it.price.toLocaleString("ru-RU")} ₽</span>
+              <span className="shrink-0 font-mono text-[0.6875rem] text-fg-subtle">{it.price.toLocaleString("ru-RU")} ₽</span>
             </figcaption> */}
           </figure>
         ))}
@@ -100,7 +100,7 @@ export function Showcase() {
           <span className="sticker">примеры</span>
           <h2 className="display-md mt-3 text-fg">Готовые карточки</h2>
         </div>
-        <a href="#demo" className="btn btn-primary">Попробовать <span className="text-[15px]">→</span></a>
+        <a href="#demo" className="btn btn-primary">Попробовать <span className="text-[0.9375rem]">→</span></a>
       </div>
 
       <div className="mt-9 space-y-4">

@@ -45,8 +45,8 @@ export function Hero() {
               { t: "без карты и подписки", cls: "bg-surface text-fg" },
               { t: "3 карточки бесплатно", cls: "bg-accent-2 text-ink" },
             ].map((b) => (
-              <span key={b.t} className={`inline-flex items-center gap-2 rounded-md border-2 border-ink px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] shadow-[3px_3px_0_var(--ink)] transition-transform hover:-translate-y-0.5 ${b.cls}`}>
-                <span className="grid size-4 place-items-center rounded-full bg-ink/10 text-[10px]">✦</span>
+              <span key={b.t} className={`inline-flex items-center gap-2 rounded-md border-2 border-ink px-3 py-1.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.1em] shadow-[3px_3px_0_var(--ink)] transition-transform hover:-translate-y-0.5 ${b.cls}`}>
+                <span className="grid size-4 place-items-center rounded-full bg-ink/10 text-[0.625rem]">✦</span>
                 {b.t}
               </span>
             ))}
@@ -79,7 +79,7 @@ export function Hero() {
           </div>
 
           <div className="mx-auto mt-4 flex max-w-[300px] items-center justify-between gap-3">
-            <p className="whitespace-nowrap font-mono text-[10.5px] uppercase tracking-[0.12em] text-fg-muted">
+            <p className="whitespace-nowrap font-mono text-[0.6562rem] uppercase tracking-[0.12em] text-fg-muted">
               Комплект: 6 изображений · 40 секунд
             </p>
             <div className="flex gap-1.5">

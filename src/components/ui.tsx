@@ -120,7 +120,7 @@ export function GlowButton({ children, onClick, variant = "primary", className, 
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-fg-muted">
+    <kbd className="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[0.6875rem] text-fg-muted">
       {children}
     </kbd>
   );

@@ -62,7 +62,7 @@ export function Funnels() {
                 </div>
                 <h3 className="mt-5 display-md">{s.title}</h3>
                 <p className="mt-3 max-w-md text-fg-muted">{s.text}</p>
-                <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-accent-line bg-accent-soft px-3 py-1.5 font-mono text-[11px] tracking-wider text-accent">
+                <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-accent-line bg-accent-soft px-3 py-1.5 font-mono text-[0.6875rem] tracking-wider text-accent">
                   {s.metric}
                 </div>
               </div>
@@ -92,7 +92,7 @@ export function Funnels() {
             </div>
             <h3 className="mt-3 font-display text-xl uppercase tracking-wide">{s.title}</h3>
             <p className="mt-2 text-sm text-fg-muted">{s.text}</p>
-            <span className="mt-4 inline-flex rounded-full border border-accent-line bg-accent-soft px-3 py-1 font-mono text-[10px] tracking-wider text-accent">{s.metric}</span>
+            <span className="mt-4 inline-flex rounded-full border border-accent-line bg-accent-soft px-3 py-1 font-mono text-[0.625rem] tracking-wider text-accent">{s.metric}</span>
           </div>
         ))}
       </div>

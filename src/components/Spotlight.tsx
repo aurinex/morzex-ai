@@ -18,7 +18,7 @@ export function Spotlight() {
       className="pointer-events-none fixed inset-0 z-30 hidden lg:block"
       style={{
         background:
-          "radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%), rgba(255,46,147,.10), transparent 65%)",
+          "radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%), rgba(255,46,147,.16), transparent 65%)",
       }}
     />
   );

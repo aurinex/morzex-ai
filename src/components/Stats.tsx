@@ -23,7 +23,7 @@ export function Stats() {
               <p className={`mt-6 font-display text-[clamp(2rem,4vw,2.9rem)] leading-none ${i < 2 ? "text-accent-2" : "text-fg"}`}>
                 <CountUp to={it.to} suffix={it.suffix} />
               </p>
-              <p className="mt-2 text-[13.5px] text-fg/75">{it.label}</p>
+              <p className="mt-2 text-[0.8438rem] text-fg/75">{it.label}</p>
             </div>
           </Reveal>
         ))}

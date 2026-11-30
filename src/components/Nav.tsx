@@ -24,13 +24,13 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
     <header className={`sticky top-0 z-50 border-b transition-colors ${scrolled ? "border-border bg-bg/85 backdrop-blur-md" : "border-transparent"}`}>
       <div className="container-x flex h-16 items-center justify-between gap-6">
         <a href="#top" className="flex items-baseline gap-2">
-          <span className="rotate-3 rounded-md border-2 border-ink bg-accent-2 px-2 py-0.5 font-display text-[17px] font-extrabold tracking-tight text-ink shadow-[3px_3px_0_var(--ink)]">morzex</span>
-          <span className="hidden font-mono text-[10.5px] uppercase tracking-[0.14em] text-fg-subtle sm:inline">ai cards</span>
+          <span className="rotate-3 rounded-md border-2 border-ink bg-accent-2 px-2 py-0.5 font-display text-[1.0625rem] font-extrabold tracking-tight text-ink shadow-[3px_3px_0_var(--ink)]">morzex</span>
+          <span className="hidden font-mono text-[0.6562rem] uppercase tracking-[0.14em] text-fg-subtle sm:inline">ai cards</span>
         </a>
 
         <nav className="hidden items-center gap-7 md:flex">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="text-[14px] text-fg-muted transition-colors hover:text-fg">{l.label}</a>
+            <a key={l.href} href={l.href} className="text-[0.875rem] text-fg-muted transition-colors hover:text-fg">{l.label}</a>
           ))}
         </nav>
 

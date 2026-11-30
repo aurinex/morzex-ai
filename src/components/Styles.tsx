@@ -28,7 +28,7 @@ export function Styles() {
             <span className="sticker">стили</span>
             <h2 className="display-md text-fg">Один товар — разные истории</h2>
           </div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg/60">48 стилей · 6 групп</p>
+          <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-fg/60">48 стилей · 6 групп</p>
         </div>
 
         <div className="mt-5 flex gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar">
@@ -36,18 +36,18 @@ export function Styles() {
             <button
               key={g.code}
               onClick={() => setActive(g.code)}
-              className={`shrink-0 rounded-sm border-2 px-3 py-1.5 text-[12.5px] font-bold transition-transform ${
+              className={`shrink-0 rounded-sm border-2 px-3 py-1.5 text-[0.7812rem] font-bold transition-transform ${
                 active === g.code
                   ? "-translate-y-0.5 border-ink bg-accent-2 text-ink shadow-[3px_3px_0_var(--ink)]"
                   : "border-ink bg-surface text-fg-muted shadow-[2px_2px_0_var(--ink)] hover:-translate-y-0.5 hover:text-fg"
               }`}
             >
-              {g.name}<span className="ml-1.5 font-mono text-[10px] opacity-60">{g.styles.length}</span>
+              {g.name}<span className="ml-1.5 font-mono text-[0.625rem] opacity-60">{g.styles.length}</span>
             </button>
           ))}
         </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_230px] lg:gap-5">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,40rem)_13rem] lg:items-start lg:gap-6">
           <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
             {group?.styles.map((s) => (
               <button
@@ -59,10 +59,10 @@ export function Styles() {
                   {s.preview ? (
                     <img src={s.preview} alt={s.name} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                   ) : (
-                    <div className="grid size-full place-items-center font-mono text-[9px] uppercase tracking-wider text-fg-subtle">превью</div>
+                    <div className="grid size-full place-items-center font-mono text-[0.5625rem] uppercase tracking-wider text-fg-subtle">превью</div>
                   )}
                 </div>
-                <span className="block truncate border-t-2 border-ink bg-surface px-1.5 py-1 text-[11px] text-fg">{s.name}</span>
+                <span className="block truncate border-t-2 border-ink bg-surface px-1.5 py-1 text-[0.6875rem] text-fg">{s.name}</span>
               </button>
             ))}
           </div>
@@ -72,10 +72,10 @@ export function Styles() {
               {picked?.preview ? (
                 <img src={picked.preview} alt={picked.name} className="aspect-[3/4.5] w-full object-cover" />
               ) : (
-                <div className="grid aspect-[3/4.5] place-items-center font-mono text-[10px] uppercase tracking-wider text-fg-subtle">выберите стиль</div>
+                <div className="grid aspect-[3/4.5] place-items-center font-mono text-[0.625rem] uppercase tracking-wider text-fg-subtle">выберите стиль</div>
               )}
               <div className="border-t-2 border-ink p-3">
-                <p className="font-display text-[14px] text-fg">{picked?.name ?? "—"}</p>
+                <p className="font-display text-[0.875rem] text-fg">{picked?.name ?? "—"}</p>
                 <a href="#demo" className="btn btn-primary btn-sm mt-2.5 w-full">Попробовать <IconArrowRight size={14} stroke={2} /></a>
               </div>
             </div>

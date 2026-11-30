@@ -2,6 +2,9 @@
 @import "./styles/tokens.css";
 
 @theme inline {
+  --breakpoint-md: 44rem;
+  --breakpoint-lg: 56rem;
+  --breakpoint-xl: 72rem;
   --color-bg: var(--bg);
   --color-bg-deep: var(--bg-deep);
   --color-surface: var(--surface);
@@ -36,6 +39,11 @@
 }
 
 @layer base {
+  /* База типографики: интерфейс проектируем крупно, как на 150% зуме */
+  @media (min-width: 1600px) { html { font-size: 24px; } }
+  @media (min-width: 1280px) and (max-width: 1599px) { html { font-size: 21px; } }
+  @media (min-width: 1024px) and (max-width: 1279px) { html { font-size: 19px; } }
+
   * { border-color: var(--border); }
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: var(--leading-body); -webkit-font-smoothing: antialiased; }

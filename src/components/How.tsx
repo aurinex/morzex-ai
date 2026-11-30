@@ -15,10 +15,10 @@ export function How() {
         <ol className="divide-y divide-border border-y border-border">
           {STEPS.map((s) => (
             <li key={s.n} className="grid grid-cols-[auto_1fr] gap-5 py-6 sm:gap-8">
-              <span className="grid size-9 shrink-0 place-items-center rounded-md border-2 border-ink bg-accent-2 font-mono text-[12px] font-bold text-ink shadow-[2px_2px_0_var(--ink)]">{s.n}</span>
+              <span className="grid size-9 shrink-0 place-items-center rounded-md border-2 border-ink bg-accent-2 font-mono text-[0.75rem] font-bold text-ink shadow-[2px_2px_0_var(--ink)]">{s.n}</span>
               <div>
                 <h3 className="display-md text-fg">{s.t}</h3>
-                <p className="mt-2 max-w-[52ch] text-[14.5px] text-fg-muted">{s.d}</p>
+                <p className="mt-2 max-w-[52ch] text-[0.9062rem] text-fg-muted">{s.d}</p>
               </div>
             </li>
           ))}

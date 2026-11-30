@@ -21,7 +21,7 @@ export function SlidesStrip() {
         {SLIDES.map((s, i) => (
           <figure key={s.src} className={`overflow-hidden rounded-md border-2 border-ink bg-surface shadow-[4px_4px_0_var(--ink)] transition-transform duration-300 hover:-translate-y-1 ${i === 1 ? "sm:-translate-y-2" : ""}`}>
             <img src={s.src} alt={s.tag} loading="lazy" className="aspect-[3/4.5] w-full object-cover" />
-            <figcaption className="border-t-2 border-ink bg-accent-2 px-2 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink">
+            <figcaption className="border-t-2 border-ink bg-accent-2 px-2 py-1 font-mono text-[0.5938rem] font-bold uppercase tracking-[0.12em] text-ink">
               {String(i + 1).padStart(2, "0")} · {s.tag}
             </figcaption>
           </figure>

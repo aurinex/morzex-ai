@@ -63,8 +63,8 @@ function BeforeAfter() {
           ↔
         </span>
       </div>
-      <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2 py-1 font-mono text-[10px] tracking-widest text-white backdrop-blur">ДО</span>
-      <span className="absolute right-3 top-3 rounded-full bg-accent px-2 py-1 font-mono text-[10px] tracking-widest text-accent-fg">ПОСЛЕ</span>
+      <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2 py-1 font-mono text-[0.625rem] tracking-widest text-white backdrop-blur">ДО</span>
+      <span className="absolute right-3 top-3 rounded-full bg-accent px-2 py-1 font-mono text-[0.625rem] tracking-widest text-accent-fg">ПОСЛЕ</span>
     </div>
   );
 }
