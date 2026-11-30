@@ -55,7 +55,7 @@ export function Styles() {
                 onClick={() => setPicked({ name: s.name, preview: s.preview })}
                 className="group relative overflow-hidden rounded-sm border-2 border-ink bg-surface text-left shadow-[3px_3px_0_var(--ink)] transition-transform hover:-translate-y-0.5"
               >
-                <div className="relative aspect-[3/4] bg-surface-2">
+                <div className="relative aspect-[3/4.5] bg-surface-2">
                   {s.preview ? (
                     <img src={s.preview} alt={s.name} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                   ) : (
@@ -70,9 +70,9 @@ export function Styles() {
           <aside className="lg:self-start">
             <div className="overflow-hidden rounded-md border-2 border-ink bg-surface shadow-[4px_4px_0_var(--ink)]">
               {picked?.preview ? (
-                <img src={picked.preview} alt={picked.name} className="aspect-[3/4] w-full object-cover" />
+                <img src={picked.preview} alt={picked.name} className="aspect-[3/4.5] w-full object-cover" />
               ) : (
-                <div className="grid aspect-[3/4] place-items-center font-mono text-[10px] uppercase tracking-wider text-fg-subtle">выберите стиль</div>
+                <div className="grid aspect-[3/4.5] place-items-center font-mono text-[10px] uppercase tracking-wider text-fg-subtle">выберите стиль</div>
               )}
               <div className="border-t-2 border-ink p-3">
                 <p className="font-display text-[14px] text-fg">{picked?.name ?? "—"}</p>
