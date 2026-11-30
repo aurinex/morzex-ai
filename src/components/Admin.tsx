@@ -117,7 +117,6 @@ export function Admin() {
             <span className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-fg-subtle">admin</span>
           </div>
           <div className="flex items-center gap-2">
-            <a href="/board" className="btn btn-ghost btn-sm">Доска</a>
             <button className="btn btn-ghost btn-sm" onClick={() => { localStorage.removeItem(KEY); setAuthed(false); setToken(""); }}>Выйти</button>
           </div>
         </div>
