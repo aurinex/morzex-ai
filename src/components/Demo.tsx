@@ -107,9 +107,9 @@ export function Demo() {
 
           <ul className="mt-6 flex flex-wrap gap-2">
             {[
-              { icon: "без регистрации", cls: "border-border text-fg-muted" },
-              { icon: "без оплаты", cls: "border-border text-fg-muted" },
-              { icon: "≈40 секунд", cls: "border-accent-line text-accent-strong" },
+              { icon: "без регистрации", cls: "border-none text-fg-muted" },
+              { icon: "без оплаты", cls: "border-none text-fg-muted" },
+              { icon: "≈40 секунд", cls: "bg-accent text-white" },
             ].map((b) => (
               <li key={b.icon} className={`chip ${b.cls}`}>{b.icon}</li>
             ))}
@@ -121,9 +121,9 @@ export function Demo() {
                 value={product}
                 onChange={(e) => setProduct(e.target.value)}
                 placeholder={photo ? "Описание: белые кожаные кроссовки на белой подошве" : "Например: Кроссовки белые"}
-                className="h-11 w-full rounded-sm border border-border bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none"
+                className="h-11 w-full rounded-sm bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none"
               />
-              <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-border bg-surface px-3 text-[13px] text-fg-muted transition-colors hover:border-border-strong hover:text-fg">
+              <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-sm bg-surface px-3 text-[13px] text-fg-muted transition-colors hover:border-border-strong hover:text-fg">
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
                 <><IconUpload size={15} /> {photoName ? "Заменить" : "Загрузить фото"}</>
               </label>
@@ -137,11 +137,11 @@ export function Demo() {
             )}
             <div className="grid gap-3 sm:grid-cols-2">
               <select value={category} onChange={(e) => setCategory(e.target.value)}
-                className="h-11 w-full rounded-sm border border-border bg-surface px-3 text-[14px] text-fg focus:border-accent-line focus:outline-none">
+                className="h-11 w-full rounded-sm bg-surface px-3 text-[14px] text-fg focus:border-accent-line focus:outline-none">
                 {CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
               <select value={style} onChange={(e) => setStyle(e.target.value)}
-                className="h-11 w-full rounded-sm border border-border bg-surface px-3 text-[14px] text-fg focus:border-accent-line focus:outline-none">
+                className="h-11 w-full rounded-sm bg-surface px-3 text-[14px] text-fg focus:border-accent-line focus:outline-none">
                 <option value="">Без стиля — авто</option>
                 {groups.map((g) => (
                   <optgroup key={g.code} label={g.name}>
@@ -166,7 +166,7 @@ export function Demo() {
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-surface p-4">
+        <div className="rounded-lg bg-surface p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-subtle">{job?.status === "done" ? "Результат" : "Очередь"}</p>
             <span className="font-mono text-[11px] text-fg-subtle">{job?.elapsed ? `${job.status === "done" ? "готово за" : "прошло"} ${job.elapsed.toFixed(0)} с` : "—"}</span>
@@ -180,10 +180,10 @@ export function Demo() {
             <span className="font-mono text-fg-subtle">{job ? `${pct}%` : ""}</span>
           </div>
 
-          <div className="mt-4 overflow-hidden rounded-md border border-border bg-bg-deep">
+          <div className="mt-4 overflow-hidden rounded-md bg-bg-deep">
             {job?.image ? (
               <>
-                <img src={job.image} alt={job.product} className="aspect-[3/4] w-full object-cover" />
+                <img src={job.image} alt={job.product} className="aspect-[3/4.5] w-full object-cover" />
                 {job.cached && (
                   <p className="border-t border-border bg-surface-2 px-3 py-1.5 text-[11px] text-fg-subtle">
                     Провайдер не ответил — показан похожий результат из кэша
@@ -191,7 +191,7 @@ export function Demo() {
                 )}
               </>
             ) : (
-              <div className="relative grid aspect-[3/4] place-items-center px-6 text-center">
+              <div className="relative grid aspect-[3/4.5] place-items-center px-6 text-center">
                 <img src="/img/s01.webp" alt="Пример результата" className="absolute inset-0 size-full object-cover opacity-25" />
                 <div className="relative">
                   <IconBolt size={26} stroke={1.4} className="mx-auto text-fg-muted" />

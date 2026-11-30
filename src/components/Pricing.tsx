@@ -21,10 +21,10 @@ export function Pricing() {
         <div className="mt-10 grid items-stretch gap-4 lg:grid-cols-3">
           {plans.map((p) => (
             <div key={p.code}
-              className={`flex h-full flex-col rounded-lg border p-6 ${p.highlight ? "border-accent-line bg-surface" : "border-border bg-surface"}`}>
+              className={`flex h-full flex-col rounded-lg border p-6 ${p.highlight ? "border-accent bg-surface" : "border-none bg-surface"}`}>
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-[17px] text-fg">{p.name}</h3>
-                {p.highlight && <span className="chip border-accent-line text-accent-strong">выбирают чаще</span>}
+                {p.highlight && <span className="chip bg-accent border-none text-white">выбирают чаще</span>}
               </div>
               <p className="mt-2 text-[13px] text-fg-muted">{p.tagline}</p>
 

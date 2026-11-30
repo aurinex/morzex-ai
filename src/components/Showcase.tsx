@@ -17,13 +17,13 @@ function Row({
       <div ref={rowRef} className="flex w-max will-change-transform" style={{ gap: GAP }}>
         {seq.map((it, i) => (
           <figure key={`${it.order}-${i}`} className="w-[220px] shrink-0 sm:w-[260px]">
-            <div className="overflow-hidden rounded-md border border-border bg-surface">
-              <img src={it.image} alt={it.title} loading="lazy" className="aspect-[3/4] w-full object-cover" />
+            <div className="overflow-hidden rounded-md bg-surface">
+              <img src={it.image} alt={it.title} loading="lazy" className="aspect-[3/4.5] w-full object-cover" />
             </div>
-            <figcaption className="mt-2 flex items-center justify-between gap-2 text-[12.5px]">
+            {/* <figcaption className="mt-2 flex items-center justify-between gap-2 text-[12.5px]">
               <span className="truncate text-fg-muted">{it.title}</span>
               <span className="shrink-0 font-mono text-[11px] text-fg-subtle">{it.price.toLocaleString("ru-RU")} ₽</span>
-            </figcaption>
+            </figcaption> */}
           </figure>
         ))}
       </div>

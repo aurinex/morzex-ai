@@ -57,19 +57,19 @@ export function Styles() {
                 key={s.code}
                 onClick={() => setPicked({ name: s.name, preview: s.preview })}
                 className={`group relative overflow-hidden rounded-md border text-left transition-colors ${
-                  picked?.name === s.name ? "border-accent" : "border-border hover:border-border-strong"
+                  picked?.name === s.name ? "border-accent" : "border-none hover:border-border-strong"
                 }`}
               >
-                <div className="relative aspect-[3/4] bg-surface-2">
+                <div className="relative aspect-[3/4.5] bg-surface-2">
                   {s.preview ? (
-                    <img src={s.preview} alt={s.name} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                    <img src={s.preview} alt={s.name} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.015]" />
                   ) : (
                     <div className="grid size-full place-items-center px-3 text-center font-mono text-[10px] uppercase tracking-wider text-fg-subtle">
                       превью<br />готовится
                     </div>
                   )}
                 </div>
-                <span className="flex items-center justify-between gap-2 px-2.5 py-2 text-[12.5px] text-fg">
+                <span className="bg-surface-2 flex items-center justify-between gap-2 px-2.5 py-2 text-[12.5px] text-fg">
                   {s.name}
                   <span className="font-mono text-[10px] uppercase tracking-wider text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">выбрать</span>
                 </span>
@@ -81,9 +81,9 @@ export function Styles() {
           </div>
 
           <aside className="lg:sticky lg:top-20 lg:self-start">
-            <div className="overflow-hidden rounded-lg border border-border bg-surface">
+            <div className="overflow-hidden rounded-lg bg-surface">
               {picked?.preview ? (
-                <img src={picked.preview} alt={picked.name} className="aspect-[3/4] w-full object-cover" />
+                <img src={picked.preview} alt={picked.name} className="aspect-[3/4.5] w-full object-cover" />
               ) : (
                 <div className="grid aspect-[3/4] place-items-center font-mono text-[11px] uppercase tracking-wider text-fg-subtle">
                   выберите стиль

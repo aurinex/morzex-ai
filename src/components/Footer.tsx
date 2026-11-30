@@ -31,10 +31,10 @@ export function Footer() {
 
           <form onSubmit={send} className="mt-7 flex max-w-[440px] flex-col gap-2.5 sm:flex-row">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Имя"
-              className="h-11 flex-1 rounded-sm border border-border bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
+              className="h-11 flex-1 rounded-sm border border-none bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
             <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Телефон или @telegram"
-              className="h-11 flex-1 rounded-sm border border-border bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
-            <button disabled={busy} className="btn btn-primary h-11 disabled:opacity-60">{busy ? "Отправка…" : "Отправить"}</button>
+              className="h-11 flex-1 rounded-sm border border-none bg-surface px-3 text-[14px] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none" />
+            <button disabled={busy} className="btn border-none btn-primary h-11 disabled:opacity-60">{busy ? "Отправка…" : "Отправить"}</button>
           </form>
 
           <p className="mt-3 text-[12px] text-fg-subtle">

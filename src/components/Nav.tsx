@@ -24,7 +24,7 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
     <header className={`sticky top-0 z-50 border-b transition-colors ${scrolled ? "border-border bg-bg/85 backdrop-blur-md" : "border-transparent"}`}>
       <div className="container-x flex h-16 items-center justify-between gap-6">
         <a href="#top" className="flex items-baseline gap-2">
-          <span className="font-display text-[19px] tracking-tight text-fg">vitrina</span>
+          <span className="font-display text-[19px] tracking-tight text-fg">morzex</span>
           <span className="hidden font-mono text-[10.5px] uppercase tracking-[0.14em] text-fg-subtle sm:inline">ai cards</span>
         </a>
 

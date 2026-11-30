@@ -57,7 +57,7 @@ export function Hero() {
           onMouseEnter={() => setHover(true)}
           onMouseLeave={() => setHover(false)}
         >
-          <div className="relative h-[280px] sm:h-[320px] lg:h-[360px]">
+          <div className="relative h-[300px] sm:h-[340px] lg:h-[410px]">
             {DECK.map((c, idx) => {
               const p = slots(idx);
               return (
@@ -71,13 +71,13 @@ export function Hero() {
                     transitionTimingFunction: "cubic-bezier(.22,.61,.36,1)",
                   }}
                 >
-                  <img src={c.src} alt={c.alt} className="aspect-[3/4] w-full object-cover" loading={idx === i ? "eager" : "lazy"} />
+                  <img src={c.src} alt={c.alt} className="aspect-[3/4.5] w-full object-cover" loading={idx === i ? "eager" : "lazy"} />
                 </figure>
               );
             })}
           </div>
 
-          <div className="mx-auto mt-4 flex max-w-[250px] items-center justify-between gap-3">
+          <div className="mx-auto mt-4 flex max-w-[300px] items-center justify-between gap-3">
             <p className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.12em] text-fg-subtle">
               Обложка + 6 слайдов · 40 секунд
             </p>

@@ -80,8 +80,8 @@ export function Funnel() {
           >
             {SLIDES.map((s, i) => (
               <figure key={s.n} className={`w-[74vw] shrink-0 snap-center transition-opacity duration-500 sm:w-[46vw] lg:w-[300px] ${active === i ? "opacity-100" : "opacity-100"}`}>
-                <div className={`overflow-hidden rounded-md border bg-surface transition-colors ${active === i ? "border-accent-line" : "border-border"}`}>
-                  <img src={s.src} alt={s.t} loading={i < 3 ? "eager" : "lazy"} className="aspect-[3/4] w-full object-cover" />
+                <div className={`overflow-hidden rounded-md border bg-surface transition-colors ${active === i ? "border-accent" : "border-none"}`}>
+                  <img src={s.src} alt={s.t} loading={i < 3 ? "eager" : "lazy"} className="aspect-[3/4.5] w-full object-cover" />
                 </div>
                 <figcaption className="mt-3 flex items-start gap-3">
                   <span className="font-mono text-[11px] text-fg-subtle">{s.n}</span>

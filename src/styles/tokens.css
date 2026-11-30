@@ -18,25 +18,33 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #131313;
-  --bg-deep: #0d0d0d;
-  --surface: #181818;
-  --surface-2: #1e1e1e;
-  --surface-3: #262626;
+  --bg: #101516;
+  --bg-deep: #0a0e0f;
+  --surface: #161c1d;
+  --surface-2: #1c2324;
+  --surface-3: #232b2c;
 
   --fg: #f2f0ed;
   --fg-muted: #a8a39d;
   --fg-subtle: #7d7873;
   --fg-inverse: #131313;
 
-  --accent: #93032e;
+  --accent: #E2241F;          /* базовый — яркий, энергичный */
+  --accent-hover: #F53A34;    /* +светлота, чуть больше насыщенности */
+  --accent-press: #C41A16;    /* глубже, «нажато» */
+  --accent-soft: rgba(226, 36, 31, 0.12);  /* фоновые подложки, бейджи */
+  --accent-line: rgba(226, 36, 31, 0.35);  /* бордеры, разделители, фокус */
+  --accent-fg: #FFFFFF;       /* текст/иконки НА акценте */
+
+  /* --accent: #e2241f;
   --accent-hover: #ab0737;
   --accent-press: #760225;
   --accent-soft: rgba(147, 3, 46, 0.12);
   --accent-line: rgba(147, 3, 46, 0.34);
-  --accent-fg: #fff7f9;
-  --accent-text: #e2728f;  /* акцент для текста на тёмном: 4.9:1 */
+  --accent-fg: #fff7f9; */
+  --accent-text: #e2241f;  /* акцент для текста на тёмном: 4.9:1 */
 
+  --nborder: rgba(255, 255, 255, 0);
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.15);
   --ring: rgba(147, 3, 46, 0.5);
