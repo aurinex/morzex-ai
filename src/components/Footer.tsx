@@ -65,7 +65,7 @@ export function Footer() {
 
       <div className="border-t border-border">
         <div className="container-x flex flex-wrap items-center justify-between gap-3 py-5 text-[12px] text-fg-subtle">
-          <span>© {new Date().getFullYear()} Vitrina</span>
+          <span>© {new Date().getFullYear()} morzex</span>
           <span className="font-mono">Wildberries · Ozon · Яндекс Маркет</span>
         </div>
       </div>

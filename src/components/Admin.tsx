@@ -95,7 +95,7 @@ export function Admin() {
       <div className="grid min-h-screen place-items-center bg-bg px-6">
         <form onSubmit={(e) => { e.preventDefault(); localStorage.setItem(KEY, token); call("/api/admin/session", {}, token).then(() => setAuthed(true)).catch(() => toast.error("Неверный токен")); }}
           className="w-full max-w-sm rounded-lg border border-border bg-surface p-6">
-          <p className="eyebrow">Vitrina</p>
+          <p className="eyebrow">morzex</p>
           <h1 className="display-md mt-2 text-fg">Админка</h1>
           <p className="mt-1 text-[13px] text-fg-muted">Введите токен доступа.</p>
           <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="admin token" type="password" autoFocus

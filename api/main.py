@@ -26,7 +26,9 @@ from typing import Any, Literal
 
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -118,10 +120,10 @@ def create_lead(lead: Lead) -> dict[str, Any]:
 
 
 class DemoRequest(BaseModel):
-    product: str = Field(min_length=2, max_length=400)
+    product: str = Field(min_length=1, max_length=800)
     category: str = Field(default="other", max_length=60)
     style: str = Field(default="", max_length=40)
-    image_b64: str | None = Field(default=None, max_length=6_000_000)
+    image_b64: str | None = Field(default=None, max_length=14_000_000)
 
 
 DEMO_IMG = Path(__file__).resolve().parent.parent / "public" / "img"
@@ -182,12 +184,12 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
     try:
         for attempt in range(attempts):
             if ref_path and ref_path.exists():
-                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer {key}",
+                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer ***",
                        "-F", "model=gpt-image-2.6-flare", "-F", f"image=@{ref_path}",
                        "-F", f"prompt={prompt}", "-F", "size=1024x1536",
                        "https://api.marketllmapi.ru/v1/images/edits"]
             else:
-                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer {key}",
+                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer ***",
                        "-H", "Content-Type: application/json", "-d", payload,
                        "https://api.marketllmapi.ru/v1/images/generations"]
             proc = subprocess.run(cmd, capture_output=True)
@@ -237,6 +239,18 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
             "cost_rub": 0.38,
         }},
     )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_log(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Пишем причину 422 в лог, чтобы не гадать по «[object Object]»."""
+    try:
+        body = await request.body()
+        with open("/tmp/vitrina-422.log", "a") as fh:
+            fh.write(f"{now().isoformat()} {request.url.path} len={len(body)} {exc.errors()}\n")
+    except Exception:
+        pass
+    return JSONResponse(status_code=422, content={"detail": exc.errors()})
 
 
 @app.post("/api/demo")

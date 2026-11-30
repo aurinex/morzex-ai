@@ -105,8 +105,24 @@ export const api = {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      const detail = await res.json().catch(() => ({}));
-      throw new Error(detail?.detail ?? "demo failed");
+      const body = await res.json().catch(() => ({}));
+      const detail = body?.detail;
+      let msg = "Не удалось запустить демо";
+      const human: Record<string, string> = {
+        string_too_short: "Текст слишком короткий",
+        string_too_long: "Текст слишком длинный",
+        missing: "Заполните поле",
+      };
+      if (typeof detail === "string") msg = detail;
+      else if (Array.isArray(detail) && detail.length) {
+        const first = detail[0];
+        const field = Array.isArray(first?.loc) ? String(first.loc[first.loc.length - 1]) : "";
+        const base = human[String(first?.type)] ?? "Проверьте данные";
+        msg = field === "image_b64" ? "Фото слишком большое — уменьшите или сожмите" : `${base}${field ? ` (${field})` : ""}`;
+      } else if (detail && typeof detail === "object") {
+        msg = detail.msg ?? msg;
+      }
+      throw new Error(msg);
     }
     return (await res.json()) as { job_id: string; seconds: number };
   },

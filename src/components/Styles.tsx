@@ -31,7 +31,7 @@ export function Styles() {
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg/60">48 стилей · 6 групп</p>
         </div>
 
-        <div className="mt-5 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="mt-5 flex gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar">
           {groups.map((g) => (
             <button
               key={g.code}

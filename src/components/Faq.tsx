@@ -18,7 +18,7 @@ export function Faq() {
           {items.map((it, i) => (
             <div key={it.order}>
               <button onClick={() => setOpen(open === i ? null : i)}
-                className="flex w-full items-start justify-between gap-4 py-4 text-left">
+                className="flex w-full items-start justify-between gap-4 py-4 text-left cursor-pointer transition-all">
                 <span className="text-[15.5px] text-fg">{it.q}</span>
                 <IconPlus size={18} stroke={1.6}
                   className={`mt-0.5 shrink-0 text-fg-subtle transition-transform ${open === i ? "rotate-45" : ""}`} />

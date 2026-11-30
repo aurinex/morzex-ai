@@ -1,4 +1,4 @@
-# VITRINA — ИИ-карточки для Wildberries и Ozon
+# Morzex — ИИ-карточки для Wildberries и Ozon
 
 Лендинг + API + MongoDB. React 19 + TS + Vite + Tailwind v4, FastAPI, MongoDB 192.168.51.254:27017 (db `vitrina`).
 
