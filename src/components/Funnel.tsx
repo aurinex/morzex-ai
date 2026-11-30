@@ -59,16 +59,14 @@ export function Funnel() {
         <div className="container-x">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="eyebrow">Фотоворонка</p>
-              <h2 className="display-lg mt-4 text-fg">Один товар —<br />шесть слайдов</h2>
+              <span className="sticker">фотоворонка</span>
+              <h2 className="display-md mt-3 text-fg">Один товар — шесть слайдов</h2>
             </div>
-            <div className="max-w-[34ch]">
-              <p className="text-[14.5px] text-fg-muted">
-                Листайте вниз — комплект поедет вбок. Так выглядит готовая галерея для карточки.
-              </p>
-              <p className="mt-2 font-mono text-[11px] tracking-[0.12em] text-fg-subtle">
-                СЛАЙД {String(active + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
-              </p>
+            <div className="flex items-center gap-2">
+              <span className="rounded-md border-2 border-ink bg-accent-2 px-2.5 py-1 font-mono text-[11px] font-bold tracking-[0.1em] text-ink shadow-[2px_2px_0_var(--ink)]">
+                {String(active + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
+              </span>
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-fg/50">листайте →</span>
             </div>
           </div>
         </div>

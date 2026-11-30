@@ -4,7 +4,7 @@ import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
 import { Ticker } from "@/components/Ticker";
 import { Stats } from "@/components/Stats";
-import { BeforeAfter } from "@/components/BeforeAfter";
+import { SlidesStrip } from "@/components/SlidesStrip";
 import { Spotlight } from "@/components/Spotlight";
 import { useMagnetic } from "@/components/Magnetic";
 import { Demo } from "@/components/Demo";
@@ -51,11 +51,11 @@ export default function App() {
         <Hero />
         <Ticker items={["6 изображений из одного фото","48 стилей","3 генерации бесплатно","40 секунд на комплект","WB · Ozon · Яндекс Маркет"]} tone="lime" />
         <Stats />
-        <BeforeAfter />
+        <Showcase />
+        <SlidesStrip />
         <Demo />
         <Funnel />
         <Styles />
-        <Showcase />
         <How />
         <Ticker items={["без дизайнера","без фотостудии","без подписки","A/B обложек","экспорт ZIP"]} tone="pink" reverse speed={38} compact />
         <Pricing />

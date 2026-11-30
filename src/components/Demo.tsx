@@ -99,11 +99,8 @@ export function Demo() {
     <section id="demo" className="border-y border-border bg-bg-deep" style={{ paddingBlock: "var(--section-y)" }}>
       <div className="container-x grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
         <div>
-          <p className="eyebrow">Демо</p>
-          <h2 className="display-lg mt-4 text-fg">Проверьте очередь<br />прямо здесь</h2>
-          <p className="mt-4 max-w-[40ch] text-[15.5px] text-fg-muted">
-            Введите любой товар — сервис действительно сгенерирует карточку: тот же API, та же база, что и в продукте.
-          </p>
+          <span className="sticker">демо</span>
+          <h2 className="display-md mt-3 text-fg">Проверьте прямо здесь</h2>
 
           <ul className="mt-6 flex flex-wrap gap-2">
             {[
@@ -161,9 +158,7 @@ export function Demo() {
             )}
           </form>
 
-          <p className="mt-3 text-[12px] text-fg-subtle">
-            Одна генерация на демо, дальше — очередь. Результат помечен C2PA как ИИ-изображение.
-          </p>
+          <p className="mt-3 font-mono text-[10.5px] uppercase tracking-[0.1em] text-fg/45">одна генерация · результат — ИИ</p>
         </div>
 
         <div className="rounded-lg bg-surface p-4">

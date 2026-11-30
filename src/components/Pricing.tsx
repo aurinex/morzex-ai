@@ -10,12 +10,8 @@ export function Pricing() {
     <section id="pricing" className="border-y border-border bg-bg-deep" style={{ paddingBlock: "var(--section-y)" }}>
       <div className="container-x">
         <div className="max-w-[52ch]">
-          <p className="eyebrow">Тарифы</p>
-          <h2 className="display-lg mt-4 text-fg">Платите за результат</h2>
-          <p className="mt-4 max-w-[60ch] text-[15.5px] text-fg-muted">
-            Начните бесплатно: три генерации с водяным знаком. Дальше — по мере роста магазина.
-            <a href="#cta" className="ml-1 text-accent-strong underline-offset-4 hover:underline">Начать бесплатно →</a>
-          </p>
+          <span className="sticker">тарифы</span>
+          <h2 className="display-md mt-3 text-fg">Платите за результат</h2>
         </div>
 
         <div className="mt-10 grid items-stretch gap-4 lg:grid-cols-3">

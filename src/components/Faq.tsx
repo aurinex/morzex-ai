@@ -11,8 +11,8 @@ export function Faq() {
     <section id="faq" className="container-x" style={{ paddingBlock: "var(--section-y)" }}>
       <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
         <div>
-          <p className="eyebrow">Вопросы</p>
-          <h2 className="display-lg mt-4 text-fg">Коротко<br />о главном</h2>
+          <span className="sticker">вопросы</span>
+          <h2 className="display-md mt-3 text-fg">Коротко о главном</h2>
         </div>
         <div className="divide-y divide-border border-y border-border">
           {items.map((it, i) => (

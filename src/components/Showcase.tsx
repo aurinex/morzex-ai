@@ -97,10 +97,10 @@ export function Showcase() {
     <section id="cards" ref={sectionRef} className="pt-[var(--section-y)] pb-[var(--section-y)]">
       <div className="container-x flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="eyebrow">Примеры</p>
-          <h2 className="display-lg mt-4 text-fg">Готовые карточки</h2>
+          <span className="sticker">примеры</span>
+          <h2 className="display-md mt-3 text-fg">Готовые карточки</h2>
         </div>
-        <a href="#cta" className="btn btn-ghost btn-sm">Сделать свою</a>
+        <a href="#demo" className="btn btn-primary">Попробовать <span className="text-[15px]">→</span></a>
       </div>
 
       <div className="mt-9 space-y-4">
@@ -108,9 +108,6 @@ export function Showcase() {
         <Row items={items.slice(half)} rowRef={rowB} />
       </div>
 
-      <div className="container-x mt-5">
-        <p className="text-[12px] text-fg-subtle">Листайте — полосы едут в разные стороны.</p>
-      </div>
     </section>
   );
 }
