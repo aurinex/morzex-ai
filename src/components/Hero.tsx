@@ -46,7 +46,7 @@ export function Hero() {
             <a href="#styles" className="btn btn-ghost">Посмотреть стили</a>
           </div>
           <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-fg-muted">
-            {["3 бесплатные генерации", "Комплект из 6 слайдов", "Формат 3:4"].map((t, k) => (
+            {["3 бесплатные генерации", "Комплект из 6 изображений", "Формат 3:4"].map((t, k) => (
               <li key={t} className="flex items-center gap-2">
                 {k > 0 && <span className="mr-1 hidden size-1 rounded-full bg-fg-subtle sm:block" />}
                 <IconCheck size={15} stroke={2} className="text-accent-strong" /> {t}
@@ -81,7 +81,7 @@ export function Hero() {
           </div>
 
           <div className="mx-auto mt-4 flex max-w-[300px] items-center justify-between gap-3">
-            <p className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.12em] text-fg-subtle">
+            <p className="whitespace-nowrap font-mono text-[10.5px] uppercase tracking-[0.12em] text-fg-muted">
               Комплект: 6 изображений · 40 секунд
             </p>
             <div className="flex gap-1.5">

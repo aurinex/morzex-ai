@@ -108,6 +108,8 @@
   .rotate-3 { transform: rotate(-1.2deg); }
 }
 
+:root[data-theme="light"] .eyebrow { color: var(--accent-text); }
+
 @keyframes ticker { from { transform: translate3d(0,0,0); } to { transform: translate3d(-50%,0,0); } }
 
 @media (prefers-reduced-motion: reduce) {
