@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python venv / кэш
+.venv
+api/.venv
+__pycache__/
+*.pyc
+api/.admin_token
