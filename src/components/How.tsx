@@ -6,8 +6,9 @@ const STEPS = [
 
 export function How() {
   return (
-    <section id="how" className="container-x" style={{ paddingBlock: "var(--section-y)" }}>
-      <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch lg:gap-16">
+    <section id="how" className="bg-bg-deep" style={{ paddingBlock: "var(--section-y)" }}>
+      <div className="container-x">
+        <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch lg:gap-16">
         <div className="flex h-full flex-col items-center justify-center text-center">
           <span className="sticker">как работает</span>
           <h2 className="display-md mt-3 text-fg">Три шага</h2>
@@ -23,6 +24,7 @@ export function How() {
             </li>
           ))}
         </ol>
+      </div>
       </div>
     </section>
   );

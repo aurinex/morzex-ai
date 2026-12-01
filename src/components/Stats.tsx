@@ -11,8 +11,9 @@ const ITEMS = [
 
 export function Stats() {
   return (
-    <section className="container-x" style={{ paddingBlock: "clamp(40px, 5vw, 72px)" }}>
-      <p className="eyebrow mb-4">Коротко</p>
+    <section className="bg-bg-deep" style={{ paddingBlock: "clamp(40px, 5vw, 72px)" }}>
+      <div className="container-x">
+        <p className="eyebrow mb-4">Коротко</p>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {ITEMS.map((it, i) => (
           <Reveal key={it.label} delay={i * 70}>
@@ -27,6 +28,7 @@ export function Stats() {
             </div>
           </Reveal>
         ))}
+      </div>
       </div>
     </section>
   );

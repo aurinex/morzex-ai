@@ -94,7 +94,7 @@ export function Showcase() {
   const half = Math.ceil(items.length / 2) || 1;
 
   return (
-    <section id="cards" ref={sectionRef} className="pt-[var(--section-y)] pb-[var(--section-y)]">
+    <section id="cards" ref={sectionRef} className="bg-bg-deep pt-[var(--section-y)] pb-[var(--section-y)]">
       <div className="container-x flex flex-wrap items-end justify-between gap-6">
         <div>
           <span className="sticker">примеры</span>

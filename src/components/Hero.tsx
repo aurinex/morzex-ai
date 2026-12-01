@@ -36,9 +36,9 @@ export function Hero() {
           <h1 className="display-xl text-fg">
             Карточка,<br />которую<br /><span className="text-hl">хочется открыть</span>
           </h1>
-          <p className="lead-hero mt-5">
+          {/* <p className="lead-hero mt-5">
             Для селлеров Wildberries и Ozon — комплект карточек из одного фото за ~40 секунд.
-          </p>
+          </p> */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <a href="#cta" className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></a>
             <a href="#styles" className="btn btn-ghost">Посмотреть стили</a>
@@ -81,10 +81,18 @@ export function Hero() {
             })}
           </div>
 
-          <div className="mx-auto mt-3 flex flex-col items-center gap-0.5">
-            <p className="whitespace-nowrap font-mono text-[0.6562rem] uppercase tracking-[0.12em] text-fg-muted">
-              Комплект: 6 изображений · 40 секунд
-            </p>
+          <div className="mx-auto flex flex-col items-center gap-0.5">
+            <div className="flex flex-wrap gap-2.5">
+            {[
+              { t: "WildBerries", cls: "bg-surface text-fg" },
+              { t: "OZON", cls: "bg-accent-2 text-ink" },
+            ].map((b) => (
+              <span key={b.t} className={`inline-flex items-center gap-2 rounded-md border-2 border-ink px-3 py-1.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.1em] shadow-[3px_3px_0_var(--ink)] transition-transform hover:-translate-y-0.5 ${b.cls}`}>
+                <span className="grid size-4 place-items-center rounded-full bg-ink/10 text-[0.625rem]">✦</span>
+                {b.t}
+              </span>
+            ))}
+          </div>
             <div className="flex">
               {DECK.map((c, idx) => (
                 <button

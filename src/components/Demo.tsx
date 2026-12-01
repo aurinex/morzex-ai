@@ -589,7 +589,7 @@ export function Demo() {
   const stepBody = step === 1 ? stepOne : step === 2 ? stepTwo : step === 3 ? stepThree : stepFour;
 
   return (
-    <section id="demo" className="border-y border-border bg-bg-deep" style={{ paddingBlock: "clamp(2.75rem, 4.5vw, 4.5rem)" }}>
+    <section id="demo" style={{ paddingBlock: "clamp(2.75rem, 4.5vw, 4.5rem)" }}>
       <div className="container-x">
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">

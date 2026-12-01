@@ -8,7 +8,8 @@ export function Faq() {
   useEffect(() => { api.faq().then((r) => setItems(r.items)).catch(() => {}); }, []);
 
   return (
-    <section id="faq" className="container-x" style={{ paddingBlock: "var(--section-y)" }}>
+    <section id="faq" className="bg-bg-deep" style={{ paddingBlock: "var(--section-y)" }}>
+      <div className="container-x">
       <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
         <div>
           <span className="sticker">вопросы</span>
@@ -27,6 +28,7 @@ export function Faq() {
             </div>
           ))}
         </div>
+      </div>
       </div>
     </section>
   );

@@ -80,7 +80,7 @@ export function Styles() {
   const showFar = width >= 560;
 
   return (
-    <section id="styles" className="border-y-2 border-ink bg-bg-deep" style={{ paddingBlock: "clamp(32px, 3.5vw, 56px)" }}>
+    <section id="styles" className="border-y-2 border-ink" style={{ paddingBlock: "clamp(32px, 3.5vw, 56px)" }}>
       <div className="container-x">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex items-center gap-2">

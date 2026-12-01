@@ -7,7 +7,7 @@ export function Pricing() {
   useEffect(() => { api.plans().then((r) => setPlans(r.items)).catch(() => {}); }, []);
 
   return (
-    <section id="pricing" className="border-y border-border bg-bg-deep" style={{ paddingBlock: "var(--section-y)" }}>
+    <section id="pricing" style={{ paddingBlock: "var(--section-y)" }}>
       <div className="container-x">
         <div className="max-w-[52ch]">
           <span className="sticker">тарифы</span>
