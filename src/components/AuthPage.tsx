@@ -28,9 +28,9 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   return (
     <div className="min-h-screen bg-bg text-fg">
-      <header className="border-b-2 border-ink">
-        <div className="container-x flex h-14 items-center justify-between">
-          <a href="/" className="font-display text-[17px]">morzex</a>
+      <header className="border-b-2 border-edge">
+        <div className="container-x flex h-16 items-center justify-between">
+          <a href="/" className="font-display text-[1.125rem]">morzex</a>
           <a href="/" className="btn btn-ghost btn-sm">← На главную</a>
         </div>
       </header>
@@ -44,7 +44,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               : "История генераций, тариф и оплата — всё в кабинете."}
           </p>
 
-          <form onSubmit={submit} className="mt-6 space-y-3 rounded-md border-2 border-ink bg-surface p-5 shadow-[5px_5px_0_var(--ink)]">
+          <form onSubmit={submit} className="mt-6 space-y-3 rounded-md border-2 border-edge bg-surface p-5 shadow-md">
             {mode === "register" && (
               <label className="block">
                 <span className="field-label">Имя</span>
@@ -60,7 +60,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               <input className="field" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Минимум 8 символов" autoComplete={mode === "register" ? "new-password" : "current-password"} />
             </label>
 
-            {err && <p className="rounded-sm border-2 border-ink bg-danger/15 px-3 py-2 text-[0.8125rem] text-danger">{err}</p>}
+            {err && <p className="rounded-sm border-2 border-edge bg-danger/15 px-3 py-2 text-[0.875rem] text-danger">{err}</p>}
 
             <button type="submit" disabled={busy} className="btn btn-primary w-full disabled:opacity-60">
               {busy ? "Подождите…" : mode === "register" ? "Создать аккаунт" : "Войти"} <IconArrowRight size={16} />
@@ -71,7 +71,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             </button>
           </form>
 
-          <p className="mt-4 text-center text-[0.8125rem] text-fg-muted">
+          <p className="mt-4 text-center text-[0.875rem] text-fg-muted">
             {mode === "register" ? (
               <>Уже есть аккаунт? <a href="/login" className="underline decoration-accent-2 decoration-2 underline-offset-2">Войти</a></>
             ) : (

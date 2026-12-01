@@ -19,7 +19,7 @@ export function BeforeAfter() {
           <span className="sticker">до / после</span>
           <h2 className="display-md text-fg">Одно фото — целый комплект</h2>
         </div>
-        <p className="rounded-sm border-2 border-ink bg-accent-2 px-2 py-1 font-mono text-[0.625rem] font-bold uppercase tracking-[0.12em] text-ink">потяните ползунок</p>
+        <p className="rounded-sm border-2 border-ink bg-accent-2 px-2 py-1 font-mono text-[0.75rem] font-bold uppercase tracking-[0.12em] text-ink">потяните ползунок</p>
       </div>
 
       <div
@@ -28,7 +28,7 @@ export function BeforeAfter() {
         onPointerMove={(e) => dragging.current && move(e.clientX)}
         onPointerUp={() => (dragging.current = false)}
         onPointerLeave={() => (dragging.current = false)}
-        className="relative select-none overflow-hidden rounded-lg border-2 border-ink shadow-[8px_8px_0_var(--ink)] [&_*]:cursor-ew-resize"
+        className="relative select-none overflow-hidden rounded-lg border-2 border-ink shadow-lg [&_*]:cursor-ew-resize"
         style={{ touchAction: "pan-y" }}
       >
         <img src="/img/funnel_1.webp" alt="Готовая карточка" className="block aspect-[4/3] w-full object-cover" draggable={false} />
@@ -41,11 +41,11 @@ export function BeforeAfter() {
             draggable={false}
           />
           <span className="absolute inset-0 bg-bg/20" />
-          <span className="absolute left-3 top-3 rounded-sm border-2 border-ink bg-surface px-2 py-0.5 font-mono text-[0.625rem] font-bold uppercase tracking-wider text-fg">фото</span>
+          <span className="absolute left-3 top-3 rounded-sm border-2 border-ink bg-surface px-2 py-0.5 font-mono text-[0.75rem] font-bold uppercase tracking-wider text-fg">фото</span>
         </div>
-        <span className="absolute right-3 top-3 rounded-sm border-2 border-ink bg-accent-2 px-2 py-0.5 font-mono text-[0.625rem] font-bold uppercase tracking-wider text-ink">карточка</span>
+        <span className="absolute right-3 top-3 rounded-sm border-2 border-ink bg-accent-2 px-2 py-0.5 font-mono text-[0.75rem] font-bold uppercase tracking-wider text-ink">карточка</span>
         <div className="absolute inset-y-0 z-10 w-0.5 bg-accent-2" style={{ left: `${pos}%` }}>
-          <span className="absolute top-1/2 left-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-ink bg-surface-2 text-[0.8125rem] shadow-[3px_3px_0_var(--ink)]">↔</span>
+          <span className="absolute top-1/2 left-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-ink bg-surface-2 text-[0.8125rem] shadow-sm">↔</span>
         </div>
       </div>
     </section>

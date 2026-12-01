@@ -80,16 +80,18 @@ export function Styles() {
   const showFar = width >= 560;
 
   return (
-    <section id="styles" className="border-y-2 border-ink" style={{ paddingBlock: "clamp(32px, 3.5vw, 56px)" }}>
+    <section id="styles" className="section-y overflow-x-clip border-y-2 border-edge">
       <div className="container-x">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex items-center gap-2">
+          <div>
             <span className="sticker">стили</span>
-            <h2 className="display-md text-fg">48 стилей. Один товар.</h2>
+            <h2 className="display-md mt-3 text-fg">{total ? `${total} стилей` : "Стили"}</h2>
           </div>
-          <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-fg/60">
-            {total || 48} стилей · {groups.length || 6} групп
-          </p>
+          {total > 0 && (
+            <p className="font-mono text-[0.75rem] uppercase tracking-[0.14em] text-fg-subtle">
+              {groups.length} групп
+            </p>
+          )}
         </div>
 
         <div className="mt-5 flex gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar" role="tablist" aria-label="Группы стилей">
@@ -99,13 +101,13 @@ export function Styles() {
               role="tab"
               aria-selected={active === g.code}
               onClick={() => pickGroup(g.code)}
-              className={`shrink-0 inline-flex min-h-[44px] items-center rounded-sm border-2 px-3 py-1.5 text-[0.7812rem] font-bold transition-transform ${
+              className={`shrink-0 inline-flex min-h-[44px] items-center rounded-sm border-2 px-3 py-1.5 text-[0.875rem] font-bold transition-transform ${
                 active === g.code
-                  ? "-translate-y-0.5 border-ink bg-accent-2 text-ink shadow-[3px_3px_0_var(--ink)]"
-                  : "border-ink bg-surface text-fg-muted shadow-[2px_2px_0_var(--ink)] hover:-translate-y-0.5 hover:text-fg"
+                  ? "-translate-y-0.5 border-ink bg-accent-2 text-ink shadow-sm"
+                  : "border-edge bg-surface text-fg-muted shadow-xs hover:-translate-y-0.5 hover:text-fg"
               }`}
             >
-              {g.name}<span className="ml-1.5 font-mono text-[0.625rem] opacity-60">{g.styles.length}</span>
+              {g.name}<span className="ml-1.5 font-mono text-[0.75rem] opacity-60">{g.styles.length}</span>
             </button>
           ))}
         </div>
@@ -113,7 +115,7 @@ export function Styles() {
         <div
           ref={stageRef}
           className="styles-stage mt-6"
-          style={{ opacity: fade ? 0 : 1, transition: "opacity 0.17s ease" }}
+          style={{ height: mainW * 1.42 + 16, opacity: fade ? 0 : 1, transition: "opacity 0.17s ease" }}
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
@@ -126,6 +128,7 @@ export function Styles() {
             dragX.current = null;
             if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
           }}
+          onPointerCancel={() => { dragX.current = null; }}
           aria-roledescription="карусель"
           aria-label="Стили съёмки"
         >
@@ -169,7 +172,7 @@ export function Styles() {
                 {s.preview ? (
                   <img src={s.preview} alt={s.name} draggable={false} loading={abs <= 1 ? "eager" : "lazy"} decoding="async" />
                 ) : (
-                  <div className="grid size-full place-items-center font-mono text-[0.625rem] uppercase tracking-wider text-fg-subtle">превью</div>
+                  <div className="grid size-full place-items-center font-mono text-[0.75rem] uppercase tracking-wider text-fg-subtle">превью</div>
                 )}
               </div>
             );
@@ -182,23 +185,26 @@ export function Styles() {
               {current?.name ?? "—"}
             </p>
             <div className="mt-2 flex items-center gap-3">
-              <div className="flex gap-1.5">
+              <div className="flex min-w-0 flex-1 items-center overflow-x-auto no-scrollbar">
                 {styles.map((s, i) => (
                   <button
                     key={s.code}
                     onClick={() => setIndex(i)}
                     aria-label={`Стиль ${s.name}`}
-                    className={`h-1.5 rounded-full transition-all ${i === index ? "w-8 bg-accent-2" : "w-3 bg-fg/25 hover:bg-fg/50"}`}
-                  />
+                    aria-current={i === index ? "true" : undefined}
+                    className="styles-dot"
+                  >
+                    <span className={i === index ? "w-7 bg-accent-2" : "w-2.5 bg-fg/30"} />
+                  </button>
                 ))}
               </div>
-              <span className="font-mono text-[0.6875rem] tracking-[0.12em] text-fg/60">
+              <span className="shrink-0 font-mono text-[0.75rem] tracking-[0.12em] text-fg-subtle">
                 {String(index + 1).padStart(2, "0")} / {String(styles.length).padStart(2, "0")}
               </span>
             </div>
           </div>
-          <button onClick={tryStyle} className="btn !bg-accent-2 !text-ink !text-[0.9375rem] px-6">
-            Попробовать «{current?.name ?? "этот стиль"}» <IconArrowRight size={16} stroke={2.2} />
+          <button onClick={tryStyle} className="btn btn-lime max-w-full whitespace-normal text-center">
+            Попробовать «{current?.name ?? "этот стиль"}» <IconArrowRight size={16} stroke={2.2} className="shrink-0" />
           </button>
         </div>
       </div>

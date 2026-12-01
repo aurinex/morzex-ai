@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { IconArrowRight } from "@tabler/icons-react";
 import { api, type ShowcaseItem } from "@/lib/api";
 
 const GAP = 0;
@@ -16,13 +17,13 @@ function Row({
     <div className="overflow-hidden" style={{ maskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent)", WebkitMaskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent)" }}>
       <div ref={rowRef} className="flex w-max will-change-transform" style={{ gap: GAP }}>
         {seq.map((it, i) => (
-          <figure key={`${it.order}-${i}`} className="w-[11.5rem] p-2 shrink-0 transition-transform duration-300 hover:-rotate-2 hover:scale-[1.02] sm:w-[13.75rem]">
-            <div className="overflow-hidden rounded-md bg-surface">
+          <figure key={`${it.order}-${i}`} className="w-[11.5rem] shrink-0 p-2 transition-transform duration-200 ease-out hover:-rotate-2 hover:scale-[1.02] sm:w-[13.75rem]">
+            <div className="overflow-hidden rounded-md border-2 border-edge bg-surface shadow-sm">
               <img src={it.image} alt={it.title} loading="lazy" className="aspect-[3/4.5] w-full object-cover" />
             </div>
-            {/* <figcaption className="mt-2 flex items-center justify-between gap-2 text-[0.7812rem]">
+            {/* <figcaption className="mt-2 flex items-center justify-between gap-2 text-[0.875rem]">
               <span className="truncate text-fg-muted">{it.title}</span>
-              <span className="shrink-0 font-mono text-[0.6875rem] text-fg-subtle">{it.price.toLocaleString("ru-RU")} ₽</span>
+              <span className="shrink-0 font-mono text-[0.75rem] text-fg-subtle">{it.price.toLocaleString("ru-RU")} ₽</span>
             </figcaption> */}
           </figure>
         ))}
@@ -70,6 +71,16 @@ export function Showcase() {
     };
 
     const tick = () => {
+      const el = sectionRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight;
+        // секция далеко за экраном — не трогаем DOM
+        if (rect.bottom < -200 || rect.top > vh + 200) {
+          raf = requestAnimationFrame(tick);
+          return;
+        }
+      }
       const diff = target - current;
       if (Math.abs(diff) > 0.4) {
         current += diff * 0.12;
@@ -94,13 +105,13 @@ export function Showcase() {
   const half = Math.ceil(items.length / 2) || 1;
 
   return (
-    <section id="cards" ref={sectionRef} className="bg-bg-deep pt-[var(--section-y)] pb-[var(--section-y)]">
+    <section id="cards" ref={sectionRef} className="section-y bg-bg-deep">
       <div className="container-x flex flex-wrap items-end justify-between gap-6">
         <div>
           <span className="sticker">примеры</span>
           <h2 className="display-md mt-3 text-fg">Готовые карточки</h2>
         </div>
-        <a href="#demo" className="btn !bg-accent-2 !text-ink hover:!brightness-95">Попробовать <span className="text-[0.9375rem]">→</span></a>
+        <a href="#demo" className="btn btn-lime">Попробовать <IconArrowRight size={16} stroke={2} /></a>
       </div>
 
       <div className="mt-9 space-y-4">

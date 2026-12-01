@@ -23,7 +23,7 @@
   --ink: #0B0714;
   --accent: #FF2E93;
   --accent-hover: #FF56A8;
-  --accent-press: #E01479;
+  --accent-press: #EE1C87;
   --accent-soft: rgba(255, 46, 147, 0.16);
   --accent-line: rgba(255, 46, 147, 0.55);
   --accent-fg: #FFFFFF;
@@ -34,10 +34,15 @@
   --accent-5: #7C4DFF;
   --border: rgba(255, 249, 238, 0.16);
   --border-strong: rgba(255, 249, 238, 0.42);
+  /* Граница карточек/полей: на тёмной теме чёрная рамка не видна — берём светлую */
+  --edge: rgba(255, 249, 238, 0.55);
   --ring: rgba(255, 46, 147, 0.8);
+  /* Фокус-кольцо: отдельный токен, чтобы контраст к фону был ≥ 3:1 в обеих темах */
+  --focus-ring: #22D3EE;
   --success: #C6FF00;
   --warning: #FFB800;
   --danger: #FF5252;
+  --shadow-xs: 2px 2px 0 var(--ink);
   --shadow-sm: 3px 3px 0 var(--ink);
   --shadow-md: 6px 6px 0 var(--ink);
   --shadow-lg: 10px 10px 0 var(--ink);
@@ -47,7 +52,9 @@
   --radius-lg: 22px;
   --radius-xl: 28px;
   --radius-pill: 999px;
-  --section-y: clamp(4rem, 7vw, 7.25rem);
+  /* Вертикальный ритм: один шаг для секций, второй — для узких полос */
+  --section-y: clamp(3.75rem, 6vw, 6.25rem);
+  --section-y-tight: clamp(2.5rem, 3.5vw, 3.25rem);
   --container: 68rem;
 }
 
@@ -60,12 +67,12 @@
   --surface-3: #FFE3AE;
   --fg: #14100C;
   --fg-muted: #4C4237;
-  --fg-subtle: #7A6C5C;
+  --fg-subtle: #6F6152;
   --fg-inverse: #FFF6E5;
   --ink: #14100C;
   --accent: #FF2E93;
   --accent-hover: #FF56A8;
-  --accent-press: #D11374;
+  --accent-press: #EE1C87;
   --accent-soft: rgba(255, 46, 147, 0.14);
   --accent-line: rgba(255, 46, 147, 0.5);
   --accent-fg: #FFFFFF;
@@ -76,10 +83,13 @@
   --accent-5: #6A3BFF;
   --border: rgba(20, 16, 12, 0.18);
   --border-strong: rgba(20, 16, 12, 0.75);
+  --edge: #14100C;
   --ring: rgba(255, 46, 147, 0.7);
+  --focus-ring: #C21468;
   --success: #4F9B00;
   --warning: #B26A00;
   --danger: #D32F2F;
+  --shadow-xs: 2px 2px 0 var(--ink);
   --shadow-sm: 3px 3px 0 var(--ink);
   --shadow-md: 6px 6px 0 var(--ink);
   --shadow-lg: 10px 10px 0 var(--ink);

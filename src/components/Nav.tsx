@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { IconMoon, IconSun, IconUserCircle } from "@tabler/icons-react";
+import { IconMoon, IconSun, IconUserCircle, IconMenu2, IconX } from "@tabler/icons-react";
 import { useCta } from "@/lib/useCta";
 import { CtaLink } from "@/components/CtaLink";
 
@@ -26,9 +26,9 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
   return (
     <header className={`sticky top-0 z-50 border-b transition-colors ${scrolled ? "border-border bg-bg/85 backdrop-blur-md" : "border-transparent"}`}>
       <div className="container-x flex h-16 items-center justify-between gap-6">
-        <a href="#top" className="flex items-baseline gap-2">
-          <span className="rotate-3 rounded-md border-2 border-ink bg-accent-2 px-2 py-0.5 font-display text-[1.0625rem] font-extrabold tracking-tight text-ink shadow-[3px_3px_0_var(--ink)]">morzex</span>
-          <span className="hidden font-mono text-[0.6562rem] uppercase tracking-[0.14em] text-fg-subtle sm:inline">ai cards</span>
+        <a href="#top" className="inline-flex min-h-11 items-center gap-2">
+          <span className="rotate-3 rounded-md border-2 border-ink bg-accent-2 px-2 py-0.5 font-display text-[1.125rem] font-extrabold tracking-tight text-ink shadow-sm">morzex</span>
+          <span className="hidden font-mono text-[0.75rem] uppercase tracking-[0.14em] text-fg-subtle sm:inline">ai cards</span>
         </a>
 
         <nav className="hidden items-center gap-7 md:flex">
@@ -39,7 +39,7 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
 
         <div className="flex items-center gap-2">
           <button onClick={onToggleTheme} aria-label="Сменить тему"
-            className="grid size-11 place-items-center rounded-sm border-2 border-ink bg-surface text-fg shadow-[2px_2px_0_var(--ink)] transition-transform hover:-translate-y-0.5">
+            className="grid size-11 place-items-center rounded-sm border-2 border-edge bg-surface text-fg shadow-xs transition-transform hover:-translate-y-0.5">
             {theme === "dark" ? <IconSun size={17} stroke={1.6} /> : <IconMoon size={17} stroke={1.6} />}
           </button>
           <CtaLink href={authed ? "/account" : "/login"}
@@ -47,9 +47,9 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
             <IconUserCircle size={17} /> {authed ? "Кабинет" : "Войти"}
           </CtaLink>
           <CtaLink href={createCard} className="btn btn-primary btn-sm hidden sm:inline-flex">Создать карточку</CtaLink>
-          <button onClick={() => setOpen((v) => !v)} aria-label="Меню"
-            className="grid size-11 place-items-center rounded-sm border border-border text-fg-muted md:hidden">
-            <span className="text-lg leading-none">{open ? "×" : "≡"}</span>
+          <button onClick={() => setOpen((v) => !v)} aria-label={open ? "Закрыть меню" : "Открыть меню"} aria-expanded={open}
+            className="grid size-11 place-items-center rounded-sm border-2 border-edge bg-surface text-fg shadow-xs transition-transform hover:-translate-y-0.5 md:hidden">
+            {open ? <IconX size={19} stroke={2} /> : <IconMenu2 size={19} stroke={2} />}
           </button>
         </div>
       </div>
@@ -63,7 +63,7 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
             <CtaLink href={authed ? "/account" : "/login"} onClick={() => setOpen(false)} className="btn btn-ghost my-1">
               {authed ? "Кабинет" : "Войти"}
             </CtaLink>
-            <CtaLink href={createCard} onClick={() => setOpen(false)} className="btn btn-primary my-3">Создать карточку</CtaLink>
+            <CtaLink href={createCard} onClick={() => setOpen(false)} className="btn btn-primary my-2">Создать карточку</CtaLink>
           </div>
         </div>
       )}

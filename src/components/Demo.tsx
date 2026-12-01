@@ -68,13 +68,13 @@ function AttrChip({ value, onCommit, onRemove }: { value: string; onCommit: (v: 
           if (e.key === "Enter") { e.preventDefault(); commit(); }
           if (e.key === "Escape") { setDraft(value); setEditing(false); }
         }}
-        className="min-w-0 rounded-full border-2 border-accent bg-surface px-2.5 py-1 font-mono text-[0.72rem] font-bold text-fg focus:outline-none"
+        className="min-w-0 rounded-full border-2 border-accent bg-surface px-2.5 py-1 font-mono text-[0.75rem] font-bold text-fg focus:outline-none"
         style={{ width: `${Math.max(draft.length, 6) + 2}ch` }}
       />
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-surface-2 py-1 pl-2.5 pr-1 font-mono text-[0.72rem] font-bold text-fg shadow-[2px_2px_0_var(--ink)]">
+    <span className="inline-flex items-center gap-1 rounded-full border-2 border-edge bg-surface-2 py-1 pl-2.5 pr-1 font-mono text-[0.75rem] font-bold text-fg shadow-xs">
       <button type="button" onClick={() => { setDraft(value); setEditing(true); }} className="max-w-[15rem] truncate text-left" title="Изменить">
         {value}
       </button>
@@ -82,7 +82,7 @@ function AttrChip({ value, onCommit, onRemove }: { value: string; onCommit: (v: 
         type="button"
         onClick={onRemove}
         aria-label={`Удалить характеристику: ${value}`}
-        className="grid size-5 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-danger hover:text-white"
+        className="grid size-6 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-danger hover:text-ink"
       >
         <IconX size={12} stroke={2.6} />
       </button>
@@ -96,9 +96,9 @@ function Seg({ active, onClick, children }: { active: boolean; onClick: () => vo
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex min-h-[40px] items-center rounded-full border-2 border-ink px-3.5 py-1.5 text-[0.8rem] font-bold transition-transform ${
+      className={`inline-flex min-h-[44px] items-center rounded-full border-2 border-edge px-3.5 py-1.5 text-[0.875rem] font-bold transition-transform ${
         active
-          ? "bg-accent text-white shadow-[2px_2px_0_var(--ink)]"
+          ? "bg-accent text-ink shadow-xs"
           : "bg-surface text-fg-muted hover:-translate-y-0.5 hover:text-fg"
       }`}
     >
@@ -349,11 +349,11 @@ export function Demo() {
           className="hidden"
           onChange={(e) => { void onFile(e.target.files?.[0]); e.currentTarget.value = ""; }}
         />
-        <span className="grid size-14 place-items-center rounded-full border-2 border-ink bg-accent text-white shadow-[3px_3px_0_var(--ink)]">
+        <span className="grid size-14 place-items-center rounded-full border-2 border-ink bg-accent text-ink shadow-sm">
           <IconPhotoUp size={26} stroke={1.8} />
         </span>
-        <p className="text-[0.95rem] font-extrabold text-fg">Перетащите фото товара или нажмите</p>
-        <p className="font-mono text-[0.66rem] uppercase tracking-[0.12em] text-fg-subtle">JPG · PNG · до 12 МБ</p>
+        <p className="text-[1rem] font-extrabold text-fg">Перетащите фото товара или нажмите</p>
+        <p className="font-mono text-[0.75rem] uppercase tracking-[0.12em] text-fg-subtle">JPG · PNG · до 12 МБ</p>
       </label>
       <div className="mt-4 flex justify-center">
         <button type="button" onClick={goByDescription} className="btn btn-ghost btn-sm">
@@ -367,21 +367,21 @@ export function Demo() {
     <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start">
       {/* превью фото */}
       <div className="mx-auto w-full max-w-[22rem] lg:mx-0">
-        <div className="overflow-hidden rounded-md border-2 border-ink bg-surface-2 shadow-[4px_4px_0_var(--ink)]">
+        <div className="overflow-hidden rounded-md border-2 border-edge bg-surface-2 shadow-sm">
           <div className="aspect-[4/3] w-full lg:aspect-[3/4]">
             {photo ? (
               <img src={photo} alt={photoName ? `Фото: ${photoName}` : "Фото товара"} className="h-full w-full object-cover" />
             ) : (
               <div className="grid h-full place-items-center gap-2 px-4 text-center text-fg-subtle">
                 <IconPhoto size={30} stroke={1.5} />
-                <span className="text-[0.72rem] leading-tight">Без фото — соберём по описанию</span>
+                <span className="text-[0.75rem] leading-tight">Без фото — соберём по описанию</span>
               </div>
             )}
           </div>
           {photo && (
-            <div className="flex items-center justify-between gap-2 border-t-2 border-ink bg-surface px-3 py-2">
-              <p className="min-w-0 flex-1 truncate text-[0.72rem] text-fg-muted">{photoName || "photo.jpg"}</p>
-              <button type="button" onClick={() => { setPhoto(""); setPhotoName(""); }} className="shrink-0 text-[0.72rem] font-bold text-fg-subtle hover:text-fg">
+            <div className="flex items-center justify-between gap-2 border-t-2 border-edge bg-surface px-3 py-2">
+              <p className="min-w-0 flex-1 truncate text-[0.75rem] text-fg-muted">{photoName || "photo.jpg"}</p>
+              <button type="button" onClick={() => { setPhoto(""); setPhotoName(""); }} className="btn btn-ghost btn-sm shrink-0">
                 Заменить
               </button>
             </div>
@@ -392,12 +392,12 @@ export function Demo() {
       {/* поля */}
       <div className="space-y-4">
         {analyzing && (
-          <div className="flex items-center gap-2 rounded-sm border-2 border-accent-line bg-accent-soft px-3 py-2.5 text-[0.82rem] font-bold text-accent-text">
+          <div className="flex items-center gap-2 rounded-sm border-2 border-accent-line bg-accent-soft px-3 py-2.5 text-[0.875rem] font-bold text-accent-text">
             <IconLoader2 size={18} className="animate-spin" /> Смотрим фото… определяем товар и категорию
           </div>
         )}
         {!analyzing && analyzeErr && (
-          <div className="rounded-sm border-2 border-danger/60 bg-danger/10 px-3 py-2.5 text-[0.8rem] text-danger">
+          <div className="rounded-sm border-2 border-danger/60 bg-danger/10 px-3 py-2.5 text-[0.875rem] text-danger">
             Не удалось разобрать фото — заполните поля вручную. {analyzeErr}
           </div>
         )}
@@ -485,7 +485,7 @@ export function Demo() {
                     onRemove={() => setAttrs((prev) => prev.filter((_, idx) => idx !== i))}
                   />
                 ))}
-                {attrs.length === 0 && <span className="text-[0.76rem] text-fg-subtle">Добавьте 2–3 характеристики — так точнее</span>}
+                {attrs.length === 0 && <span className="text-[0.875rem] text-fg-subtle">Добавьте 2–3 характеристики — так точнее</span>}
               </div>
               <div className="mt-2 flex gap-2">
                 <input
@@ -493,7 +493,7 @@ export function Demo() {
                   onChange={(e) => setAttrInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addAttr(); } }}
                   placeholder="Своя характеристика"
-                  className="field !py-2 text-[0.82rem]"
+                  className="field !py-2 text-[0.875rem]"
                 />
                 <button type="button" onClick={addAttr} className="btn btn-ghost btn-sm shrink-0">
                   <IconPlus size={15} /> Добавить
@@ -508,12 +508,12 @@ export function Demo() {
 
   const stepThree = (
     <div className="mt-6">
-      <p className="text-[0.9rem] text-fg-muted">
+      <p className="text-[1rem] text-fg-muted">
         {selectedCat ? `Пара уточнений по категории «${selectedCat.name}» — чтобы карточка была точнее.` : "Пара уточнений — чтобы карточка была точнее."}
       </p>
 
       {questions.length === 0 ? (
-        <div className="mt-4 rounded-sm border-2 border-ink bg-surface-2 px-4 py-6 text-center text-[0.85rem] text-fg-muted">
+        <div className="mt-4 rounded-sm border-2 border-edge bg-surface-2 px-4 py-6 text-center text-[0.875rem] text-fg-muted">
           Для этой категории уточняющих вопросов нет — можно генерировать карточку.
         </div>
       ) : (
@@ -521,8 +521,8 @@ export function Demo() {
           {questions.map((q, i) => {
             const a = answers[i];
             return (
-              <li key={q} className="rounded-md border-2 border-ink bg-surface-2 p-3 shadow-[3px_3px_0_var(--ink)] sm:p-4">
-                <p className="text-[0.9rem] font-extrabold text-fg">{q}</p>
+              <li key={q} className="rounded-md border-2 border-edge bg-surface-2 p-3 shadow-sm sm:p-4">
+                <p className="text-[1rem] font-extrabold text-fg">{q}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Seg active={a?.choice === "yes"} onClick={() => setChoice(i, "yes")}>Да</Seg>
                   <Seg active={a?.choice === "no"} onClick={() => setChoice(i, "no")}>Нет</Seg>
@@ -547,14 +547,14 @@ export function Demo() {
 
   const stepFour = (
     <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
-      <div className="mx-auto w-full max-w-[24rem] overflow-hidden rounded-md border-2 border-ink bg-bg-deep shadow-[4px_4px_0_var(--ink)] lg:mx-0">
+      <div className="mx-auto w-full max-w-[24rem] overflow-hidden rounded-md border-2 border-edge bg-bg-deep shadow-sm lg:mx-0">
         <div className="grid aspect-[3/4.5] w-full place-items-center">
           {job?.image ? (
             <img src={job.image} alt={job.product || "Результат"} className="h-full w-full object-contain" />
           ) : (
             <div className="grid place-items-center gap-3 px-6 text-center">
               <IconLoader2 size={28} className={`text-accent ${failed ? "hidden" : "animate-spin"}`} />
-              <p className="text-[0.82rem] text-fg-muted">
+              <p className="text-[0.875rem] text-fg-muted">
                 {failed ? "Генерация не удалась — запустите ещё раз" : "Собираем карточку — это около 40 секунд"}
               </p>
             </div>
@@ -565,21 +565,21 @@ export function Demo() {
       <div className="space-y-4">
         <div>
           <div className="flex items-center justify-between gap-3">
-            <span className={`text-[0.82rem] font-bold ${failed ? "text-danger" : "text-fg"}`}>
+            <span className={`text-[0.875rem] font-bold ${failed ? "text-danger" : "text-fg"}`}>
               {job?.status === "done" ? "Готово" : failed ? "Не получилось сгенерировать" : job?.stage ?? (busy ? "Ставим в очередь…" : "Готовим…")}
             </span>
             <span className="font-mono text-[0.75rem] text-fg-subtle">{job ? `${pct}%` : ""}</span>
           </div>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full border-2 border-ink bg-surface-3">
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full border-2 border-edge bg-surface-3">
             <div
-              className={`h-full transition-all duration-700 ${failed ? "bg-danger" : "bg-accent"}`}
+              className={`h-full transition-[width] duration-500 ease-out ${failed ? "bg-danger" : "bg-accent"}`}
               style={{ width: `${job ? Math.max(4, pct) : 4}%` }}
             />
           </div>
         </div>
 
         {job?.cached && (
-          <p className="rounded-sm border-2 border-ink bg-surface-2 px-3 py-2 text-[0.72rem] text-fg-subtle">
+          <p className="rounded-sm border-2 border-edge bg-surface-2 px-3 py-2 text-[0.75rem] text-fg-subtle">
             Провайдер не ответил — показан похожий результат из кэша
           </p>
         )}
@@ -601,7 +601,7 @@ export function Demo() {
             <IconRefresh size={15} /> Повторить
           </button>
         ) : (
-          <p className="font-mono text-[0.66rem] uppercase tracking-[0.12em] text-fg-subtle">
+          <p className="font-mono text-[0.75rem] uppercase tracking-[0.12em] text-fg-subtle">
             результат — ИИ · одна генерация на браузер
           </p>
         )}
@@ -612,21 +612,21 @@ export function Demo() {
   const stepBody = step === 1 ? stepOne : step === 2 ? stepTwo : step === 3 ? stepThree : stepFour;
 
   return (
-    <section id="demo" style={{ paddingBlock: "clamp(2.75rem, 4.5vw, 4.5rem)" }}>
+    <section id="demo" className="section-y">
       <div className="container-x">
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="sticker">демо</span>
-            <span className="font-mono text-[0.66rem] uppercase tracking-[0.14em] text-fg-subtle">4 шага · ≈40 секунд</span>
+            <span className="font-mono text-[0.75rem] uppercase tracking-[0.14em] text-fg-subtle">4 шага</span>
             {import.meta.env.DEV && (
-              <button onClick={resetLimit} className="ml-auto rounded-sm border border-dashed border-fg/30 px-2 py-1 font-mono text-[0.625rem] uppercase tracking-[0.1em] text-fg/50 hover:text-fg" title="Только для разработки">
+              <button onClick={resetLimit} className="ml-auto inline-flex min-h-[40px] items-center rounded-sm border border-dashed border-border-strong px-2.5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-fg-subtle hover:text-fg" title="Только для разработки">
                 сбросить лимит (тест)
               </button>
             )}
           </div>
-          <h2 className="display-md max-w-2xl text-fg">Соберите карточку из одного фото</h2>
+          <h2 className="display-md max-w-2xl text-fg">Соберите карточку из&nbsp;одного фото</h2>
           {limitMsg && (
-            <div role="alert" className="rounded-md border-2 border-ink bg-accent-2/15 p-4">
+            <div role="alert" className="rounded-md border-2 border-edge bg-accent-2/15 p-4">
               <p className="text-[0.875rem] font-semibold text-fg">{limitMsg}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <CtaLink href={pricing} className="btn btn-primary btn-sm">Посмотреть тарифы</CtaLink>
@@ -637,9 +637,9 @@ export function Demo() {
           )}
           <ul className="flex flex-wrap gap-2">
             {[
-              { label: "без регистрации", cls: "border-none text-fg-muted" },
-              { label: "без оплаты", cls: "border-none text-fg-muted" },
-              { label: "≈40 секунд", cls: "bg-accent text-white border-ink" },
+              { label: "без регистрации", cls: "" },
+              { label: "без оплаты", cls: "" },
+              { label: "≈40 секунд", cls: "chip-accent" },
             ].map((b) => (
               <li key={b.label} className={`chip ${b.cls}`}>{b.label}</li>
             ))}
@@ -648,11 +648,11 @@ export function Demo() {
 
         {exhausted ? (
           <div className="mt-8 card-surface p-6 text-center sm:p-10">
-            <div className="mx-auto grid size-14 place-items-center rounded-full border-2 border-ink bg-accent-2 text-ink shadow-[3px_3px_0_var(--ink)]">
+            <div className="mx-auto grid size-14 place-items-center rounded-full border-2 border-ink bg-accent-2 text-ink shadow-sm">
               <IconCheck size={26} stroke={2.4} />
             </div>
             <h3 className="display-md mt-4 text-fg">Демо уже использовано</h3>
-            <p className="mx-auto mt-2 max-w-md text-[0.9rem] text-fg-muted">
+            <p className="mx-auto mt-2 max-w-md text-[1rem] text-fg-muted">
               Одно демо на браузер — так очередь не забивается. Полный комплект открывает неограниченную генерацию.
             </p>
             <CtaLink href={fullSet} className="btn btn-primary mt-5">Создать полный комплект</CtaLink>
@@ -668,8 +668,10 @@ export function Demo() {
                 return (
                   <li key={label} className="flex items-center gap-2">
                     <span
-                      className={`grid size-7 place-items-center rounded-full border-2 border-ink font-mono text-[0.7rem] font-bold shadow-[2px_2px_0_var(--ink)] ${
-                        active ? "bg-accent text-white" : done ? "bg-accent-2 text-ink" : "bg-surface-2 text-fg-subtle"
+                      className={`grid size-7 place-items-center rounded-full border-2 font-mono text-[0.75rem] font-bold shadow-xs ${
+                        active || done ? "border-ink" : "border-edge"
+                      } ${
+                        active ? "bg-accent text-ink" : done ? "bg-accent-2 text-ink" : "bg-surface-2 text-fg-subtle"
                       }`}
                     >
                       {done ? <IconCheck size={14} stroke={3} /> : n}
@@ -706,7 +708,7 @@ export function Demo() {
             )}
 
             {step === 1 && (
-              <p className="mt-6 border-t-2 border-border pt-4 font-mono text-[0.66rem] uppercase tracking-[0.12em] text-fg/45">
+              <p className="mt-6 border-t-2 border-border pt-4 font-mono text-[0.75rem] uppercase tracking-[0.12em] text-fg-subtle">
                 одна генерация · результат — ИИ
               </p>
             )}
@@ -720,9 +722,9 @@ export function Demo() {
           role="dialog" aria-modal="true" aria-labelledby="demo-error-title"
           onClick={(e) => { if (e.target === e.currentTarget) setErrorOpen(false); }}
         >
-          <div className="w-[min(30rem,100%)] rounded-lg border-2 border-ink bg-surface p-6 shadow-[8px_8px_0_var(--ink)]">
+          <div className="w-[min(30rem,100%)] rounded-lg border-2 border-edge bg-surface p-6 shadow-lg">
             <span className="inline-flex size-11 items-center justify-center rounded-full border-2 border-ink bg-accent-2 text-[1.25rem]">!</span>
-            <h3 id="demo-error-title" className="mt-4 font-display text-[1.375rem] font-bold text-fg">
+            <h3 id="demo-error-title" className="mt-4 font-display text-[1.5rem] font-bold text-fg">
               Упс, генерация не удалась
             </h3>
             <p className="mt-2 text-[0.875rem] leading-relaxed text-fg-muted">
@@ -730,11 +732,11 @@ export function Demo() {
                 ? "Модель не ответила вовремя, поэтому мы показываем похожий пример из кэша — он ниже. Лимит бесплатной генерации не списан."
                 : "Модель не ответила. Лимит бесплатной генерации не списан — можно спокойно попробовать ещё раз."}
             </p>
-            <p className="mt-2 text-[0.8125rem] text-fg/55">
+            <p className="mt-2 text-[0.875rem] text-fg-muted">
               Обычно помогает повторить через минуту. Если не выходит — напишите нам, разберёмся.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <button type="button" onClick={() => { setErrorOpen(false); void generate(); }} className="btn !bg-accent-2 !text-ink btn-sm">
+              <button type="button" onClick={() => { setErrorOpen(false); void generate(); }} className="btn btn-lime btn-sm">
                 <IconRefresh size={15} /> Попробовать снова
               </button>
               <button type="button" onClick={() => setErrorOpen(false)} className="btn btn-ghost btn-sm">
@@ -742,7 +744,7 @@ export function Demo() {
               </button>
             </div>
             <a href="https://t.me/morzex" target="_blank" rel="noreferrer"
-               className="mt-3 inline-block text-[0.8125rem] text-fg/60 underline decoration-fg/25 underline-offset-4 hover:text-fg">
+               className="mt-3 inline-block text-[0.875rem] text-fg-muted underline decoration-fg/30 underline-offset-4 hover:text-fg">
               Не помогло? Напишите нам — разберёмся
             </a>
           </div>

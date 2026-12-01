@@ -17,6 +17,7 @@ export function Hero() {
 
   useEffect(() => {
     if (hover) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(() => setI((v) => (v + 1) % DECK.length), 3800);
     return () => clearInterval(t);
   }, [hover]);
@@ -34,27 +35,24 @@ export function Hero() {
       <span className="blob -left-24 top-10 size-[20.0rem] bg-accent opacity-40 animate-[drift_14s_ease-in-out_infinite]" />
       <span className="blob right-0 top-40 size-[16.25rem] bg-accent-5 opacity-40 animate-[drift_18s_ease-in-out_infinite_reverse]" />
       <span className="blob left-1/3 bottom-0 size-[13.75rem] bg-accent-3 opacity-30 animate-[drift_22s_ease-in-out_infinite]" />
-      <div className="container-x relative grid gap-10 pt-10 pb-14 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-14 lg:pt-16 lg:pb-20">
+      <div className="container-x relative grid gap-10 pt-8 pb-[var(--section-y)] lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-14 lg:pt-12">
         <div>
           <h1 className="display-xl text-fg">
             Карточка,<br />которую<br /><span className="text-hl">хочется открыть</span>
           </h1>
-          {/* <p className="lead-hero mt-5">
-            Для селлеров Wildberries и Ozon — комплект карточек из одного фото за ~40 секунд.
-          </p> */}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <p className="lead-hero mt-5">
+            Комплект из шести карточек для&nbsp;Wildberries и&nbsp;Ozon — из&nbsp;одного фото.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <CtaLink href={createCard} className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></CtaLink>
             <a href="#styles" className="btn btn-ghost">Посмотреть стили</a>
           </div>
-          <div className="mt-6 flex flex-wrap gap-2.5">
+          <div className="mt-6 flex flex-wrap gap-2">
             {[
-              { t: "без карты и подписки", cls: "bg-surface text-fg" },
-              { t: "3 карточки бесплатно", cls: "bg-accent-2 text-ink" },
+              { t: "без карты и подписки", cls: "" },
+              { t: "3 карточки бесплатно", cls: "chip-lime" },
             ].map((b) => (
-              <span key={b.t} className={`inline-flex items-center gap-2 rounded-md border-2 border-ink px-3 py-1.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.1em] shadow-[3px_3px_0_var(--ink)] transition-transform hover:-translate-y-0.5 ${b.cls}`}>
-                <span className="grid size-4 place-items-center rounded-full bg-ink/10 text-[0.625rem]">✦</span>
-                {b.t}
-              </span>
+              <span key={b.t} className={`chip ${b.cls}`}>{b.t}</span>
             ))}
           </div>
         </div>
@@ -70,7 +68,7 @@ export function Hero() {
               return (
                 <figure
                   key={c.src}
-                  className="absolute left-1/2 top-1/2 w-[11.875rem] origin-center overflow-hidden rounded-md border border-border bg-surface shadow-[0_18px_40px_-24px_rgba(0,0,0,.75)] transition-all duration-700 ease-out sm:w-[14.375rem] lg:w-[15.625rem]"
+                  className="absolute left-1/2 top-1/2 w-[11.875rem] origin-center overflow-hidden rounded-md border-2 border-edge bg-surface shadow-md transition-[transform,opacity] duration-[420ms] ease-out sm:w-[14.375rem] lg:w-[15.625rem]"
                   style={{
                     transform: `translate(calc(-50% + ${p.x}px), calc(-50% + ${p.y}px)) rotate(${p.r}deg) scale(${p.s})`,
                     zIndex: p.z,
@@ -84,18 +82,12 @@ export function Hero() {
             })}
           </div>
 
-          <div className="mx-auto flex flex-col items-center gap-0.5">
-            <div className="flex flex-wrap gap-2.5">
-            {[
-              { t: "WildBerries", cls: "bg-surface text-fg" },
-              { t: "OZON", cls: "bg-accent-2 text-ink" },
-            ].map((b) => (
-              <span key={b.t} className={`inline-flex items-center gap-2 rounded-md border-2 border-ink px-3 py-1.5 font-mono text-[0.6875rem] font-bold uppercase tracking-[0.1em] shadow-[3px_3px_0_var(--ink)] transition-transform hover:-translate-y-0.5 ${b.cls}`}>
-                <span className="grid size-4 place-items-center rounded-full bg-ink/10 text-[0.625rem]">✦</span>
-                {b.t}
-              </span>
-            ))}
-          </div>
+          <div className="mx-auto flex flex-col items-center gap-1">
+            <div className="flex flex-wrap justify-center gap-2">
+              {["Wildberries", "Ozon", "Яндекс Маркет"].map((t, idx) => (
+                <span key={t} className={`chip ${idx === 1 ? "chip-lime" : ""}`}>{t}</span>
+              ))}
+            </div>
             <div className="flex">
               {DECK.map((c, idx) => (
                 <button

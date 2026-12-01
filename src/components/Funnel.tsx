@@ -37,7 +37,13 @@ export function Funnel() {
       const tr = track.current;
       if (el && tr) {
         const rect = el.getBoundingClientRect();
-        const total = rect.height - window.innerHeight;
+        const vh = window.innerHeight;
+        // вне экрана ничего не считаем: секция высокая, кадры не должны крутиться впустую
+        if (rect.bottom < -200 || rect.top > vh + 200) {
+          raf = requestAnimationFrame(tick);
+          return;
+        }
+        const total = rect.height - vh;
         const p = Math.min(1, Math.max(0, -rect.top / Math.max(1, total)));
         const travel = Math.max(0, tr.scrollWidth - window.innerWidth + 40);
         const target = p * travel;
@@ -55,7 +61,7 @@ export function Funnel() {
 
   return (
     <section id="series" ref={section} className="relative lg:h-[340vh]">
-      <div className="py-[var(--section-y)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-center lg:py-0">
+      <div className="section-y lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-center lg:py-0">
         <div className="container-x">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -63,10 +69,10 @@ export function Funnel() {
               <h2 className="display-md mt-3 text-fg">Один товар — шесть слайдов</h2>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md border-2 border-ink bg-accent-2 px-2.5 py-1 font-mono text-[0.6875rem] font-bold tracking-[0.1em] text-ink shadow-[2px_2px_0_var(--ink)]">
+              <span className="rounded-md border-2 border-ink bg-accent-2 px-2.5 py-1 font-mono text-[0.75rem] font-bold tracking-[0.1em] text-ink shadow-xs">
                 {String(active + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
               </span>
-              <span className="font-mono text-[0.6562rem] uppercase tracking-[0.12em] text-fg/50">листайте →</span>
+              <span className="font-mono text-[0.75rem] uppercase tracking-[0.12em] text-fg-subtle">листайте →</span>
             </div>
           </div>
         </div>
@@ -74,17 +80,17 @@ export function Funnel() {
         <div className="mt-8 overflow-hidden lg:mt-10">
           <div
             ref={track}
-            className="flex gap-4 px-[max(20px,calc((100vw-1160px)/2+40px))] overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory lg:overflow-visible lg:pb-0"
+            className="flex gap-4 bleed-x overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory lg:overflow-visible lg:pb-0"
           >
             {SLIDES.map((s, i) => (
-              <figure key={s.n} className={`w-[74vw] shrink-0 snap-center transition-opacity duration-500 sm:w-[46vw] lg:w-[18.75rem] ${active === i ? "opacity-100" : "opacity-100"}`}>
-                <div className={`overflow-hidden rounded-md border bg-surface transition-colors ${active === i ? "border-accent" : "border-none"}`}>
-                  <img src={s.src} alt={s.t} loading={i < 3 ? "eager" : "lazy"} className="aspect-[3/4.5] w-full object-cover" />
+              <figure key={s.n} className="w-[74vw] shrink-0 snap-center sm:w-[46vw] lg:w-[18.75rem]">
+                <div className={`overflow-hidden rounded-md border-2 bg-surface shadow-sm transition-colors duration-200 ${active === i ? "border-accent" : "border-edge"}`}>
+                  <img src={s.src} alt={s.t} loading="eager" decoding="async" className="aspect-[3/4.5] w-full object-cover" />
                 </div>
                 <figcaption className="mt-3 flex items-start gap-3">
-                  <span className="font-mono text-[0.6875rem] text-fg-subtle">{s.n}</span>
+                  <span className="font-mono text-[0.75rem] text-fg-subtle">{s.n}</span>
                   <span>
-                    <span className="block text-[0.8438rem] text-fg">{s.t}</span>
+                    <span className="block text-[0.875rem] text-fg">{s.t}</span>
                     <span className="mt-0.5 block text-[0.75rem] text-fg-subtle">{s.d}</span>
                   </span>
                 </figcaption>

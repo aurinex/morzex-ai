@@ -1,4 +1,4 @@
-import { motion, useInView, useMotionValue, useSpring, useTransform } from "motion/react";
+import { motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -6,13 +6,14 @@ import { cn } from "@/lib/cn";
 export function Reveal({ children, delay = 0, y = 26, className }: { children: ReactNode; delay?: number; y?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-12% 0px" });
+  const reduce = useReducedMotion();
   return (
     <motion.div
       ref={ref}
       className={className}
-      initial={{ opacity: 0, y }}
-      animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y }}
-      transition={{ duration: 0.7, delay, ease: [0.19, 1, 0.22, 1] }}
+      initial={reduce ? false : { opacity: 0, y }}
+      animate={reduce || inView ? { opacity: 1, y: 0 } : { opacity: 0, y }}
+      transition={{ duration: 0.5, delay, ease: [0.19, 1, 0.22, 1] }}
     >
       {children}
     </motion.div>
@@ -120,7 +121,7 @@ export function GlowButton({ children, onClick, variant = "primary", className, 
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[0.6875rem] text-fg-muted">
+    <kbd className="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[0.75rem] text-fg-muted">
       {children}
     </kbd>
   );

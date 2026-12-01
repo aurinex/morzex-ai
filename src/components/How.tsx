@@ -6,20 +6,20 @@ const STEPS = [
 
 export function How() {
   return (
-    <section id="how" className="bg-bg-deep" style={{ paddingBlock: "var(--section-y)" }}>
+    <section id="how" className="section-y bg-bg-deep">
       <div className="container-x">
         <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch lg:gap-16">
-        <div className="flex h-full flex-col items-center justify-center text-center">
+        <div className="flex h-full flex-col justify-center">
           <span className="sticker">как работает</span>
           <h2 className="display-md mt-3 text-fg">Три шага</h2>
         </div>
         <ol className="divide-y divide-border border-y border-border">
           {STEPS.map((s) => (
             <li key={s.n} className="grid grid-cols-[auto_1fr] gap-5 py-6 sm:gap-8">
-              <span className="grid size-9 shrink-0 place-items-center rounded-md border-2 border-ink bg-accent-2 font-mono text-[0.75rem] font-bold text-ink shadow-[2px_2px_0_var(--ink)]">{s.n}</span>
+              <span className="grid size-9 shrink-0 place-items-center rounded-md border-2 border-ink bg-accent-2 font-mono text-[0.75rem] font-bold text-ink shadow-xs">{s.n}</span>
               <div>
                 <h3 className="display-md text-fg">{s.t}</h3>
-                <p className="mt-2 max-w-[52ch] text-[0.9062rem] text-fg-muted">{s.d}</p>
+                <p className="mt-2 max-w-[52ch] text-[1rem] text-fg-muted">{s.d}</p>
               </div>
             </li>
           ))}

@@ -80,7 +80,7 @@ export default function App() {
       <Nav theme={theme} onToggleTheme={toggle} />
       <main>
         <Hero />
-        <Ticker items={["6 изображений из одного фото","48 стилей","3 генерации бесплатно","40 секунд на комплект","WB · Ozon · Яндекс Маркет"]} tone="lime" />
+        <Ticker items={["6 изображений из одного фото","48 стилей","3 карточки бесплатно","40 секунд на комплект","WB · Ozon · Яндекс Маркет"]} tone="lime" />
         <Showcase />
         <Demo />
         <Stats />

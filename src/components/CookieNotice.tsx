@@ -14,6 +14,12 @@ export function CookieNotice() {
     } catch { /* noop */ }
   }, []);
 
+  // Пока плашка висит, освобождаем место внизу — иначе она закрывает футер
+  useEffect(() => {
+    document.documentElement.classList.toggle("cookie-open", show);
+    return () => document.documentElement.classList.remove("cookie-open");
+  }, [show]);
+
   if (!show) return null;
 
   const accept = () => {
@@ -25,9 +31,9 @@ export function CookieNotice() {
     <div
       role="dialog"
       aria-label="Использование cookie"
-      className="fixed bottom-4 left-4 z-[70] w-[min(22rem,calc(100vw-2rem))] rounded-md border-2 border-ink bg-surface p-4 shadow-[5px_5px_0_var(--ink)]"
+      className="fixed bottom-4 left-4 z-[70] w-[min(22rem,calc(100vw-2rem))] rounded-md border-2 border-edge bg-surface p-4 shadow-md"
     >
-      <p className="text-[0.8125rem] leading-snug text-fg/85">
+      <p className="text-[0.875rem] leading-snug text-fg">
         Мы используем технические cookie и IP, чтобы демо было честным: один бесплатный запуск на браузер.
         Подробнее — <a href="/privacy" className="underline decoration-accent-2 decoration-2 underline-offset-2">в политике</a>.
       </p>
