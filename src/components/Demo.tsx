@@ -134,7 +134,23 @@ export function Demo() {
   useEffect(() => {
     api.categories().then((r) => setGroups(r.items)).catch(() => setGroups([]));
     api.styles().then((r) => setStyles(r.items)).catch(() => setStyles([]));
-    return () => { if (timer.current) window.clearInterval(timer.current); };
+
+    // предвыбор стиля из блока «Стили»: query ?style=code или localStorage-флаг
+    const fromQuery = new URLSearchParams(window.location.search).get("style");
+    const fromStore = (() => { try { return localStorage.getItem("vitrina-preselect-style"); } catch { return null; } })();
+    const preset = fromQuery || fromStore;
+    if (preset) { setStyle(preset); if (!fromQuery) setStep(2); }
+
+    const onPreset = (e: Event) => {
+      const code = (e as CustomEvent<string>).detail;
+      if (code) { setStyle(code); setStep(2); }
+    };
+    window.addEventListener("vitrina:preselect-style", onPreset as EventListener);
+
+    return () => {
+      if (timer.current) window.clearInterval(timer.current);
+      window.removeEventListener("vitrina:preselect-style", onPreset as EventListener);
+    };
   }, []);
 
   const catItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
