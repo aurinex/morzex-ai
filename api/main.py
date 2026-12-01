@@ -36,6 +36,7 @@ from fastapi.responses import JSONResponse
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 from pymongo import ASCENDING, MongoClient
 
@@ -47,12 +48,31 @@ db = client[DB_NAME]
 
 app = FastAPI(title="VITRINA API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
+ALLOWED_ORIGINS = [
+    "https://morzex.online",
+    "https://www.morzex.online",
+    "http://morzex.online",
+    "http://www.morzex.online",
+    "http://192.168.51.189:8000",
+    "http://192.168.51.189:5173",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
+)
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=[
+        "morzex.online", "www.morzex.online",
+        "192.168.51.189", "10.10.10.5", "localhost", "127.0.0.1", "testserver",
+    ],
 )
 
 
