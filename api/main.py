@@ -560,6 +560,35 @@ def prompts_library_stats() -> dict[str, Any]:
     ]))
     return {"total": total, "categories": [{"name": c["_id"] or "—", "count": c["n"]} for c in by_cat]}
 
+@app.get("/api/demo/available")
+def demo_available(request: Request, response: Response) -> dict[str, Any]:
+    """Можно ли запустить демо — без списания лимита."""
+    subject = demo_subject(request, response)
+    user = auth_mod.current_user(request)
+    if user:
+        subject["type"] = "user"; subject["user_id"] = user["id"]
+    if is_privileged(request):
+        return {"available": True, "reason": "privileged", "authed": bool(user)}
+    day_ago = datetime.fromtimestamp(now().timestamp() - 86400, timezone.utc)
+    month_ago = datetime.fromtimestamp(now().timestamp() - 30 * 86400, timezone.utc)
+    if user:
+        used_day = _count("generate", "user_id", user["id"], day_ago)
+        return {"available": used_day < 3, "reason": "user_day", "authed": True}
+    checks = (
+        ("cookie_id", subject["cookie_id"]),
+        ("ip", subject["ip"]),
+        ("fp", subject.get("fp", "")),
+    )
+    for field, value in checks:
+        if not value:
+            continue
+        if _count("generate", field, value, month_ago) >= 3:
+            return {"available": False, "reason": f"{field}_month", "authed": False}
+        if _count("generate", field, value, day_ago) >= 1:
+            return {"available": False, "reason": f"{field}_day", "authed": False}
+    return {"available": True, "reason": "ok", "authed": False}
+
+
 @app.post("/api/demo/reset")
 def demo_reset(request: Request, response: Response) -> dict[str, Any]:
     """ВРЕМЕННО: сброс лимитов демо для текущего браузера и IP."""

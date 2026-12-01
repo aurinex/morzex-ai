@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useCta } from "@/lib/useCta";
 import { IconCheck } from "@tabler/icons-react";
 import { api, money, type Plan } from "@/lib/api";
 
 export function Pricing() {
+  const { pricing } = useCta();
   const [plans, setPlans] = useState<Plan[]>([]);
   useEffect(() => { api.plans().then((r) => setPlans(r.items)).catch(() => {}); }, []);
 
@@ -38,7 +40,7 @@ export function Pricing() {
                 ))}
               </ul>
 
-              <a href="/register" className={`btn mt-auto w-full ${p.highlight ? "btn-primary" : "btn-ghost"}`}>{p.cta}</a>
+              <a href={pricing} className={`btn mt-auto w-full ${p.highlight ? "btn-primary" : "btn-ghost"}`}>{p.cta}</a>
             </div>
           ))}
         </div>

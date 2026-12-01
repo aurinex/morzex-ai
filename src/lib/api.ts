@@ -181,6 +181,11 @@ export const api = {
     if (!res.ok) return { items: [] as { job_id: string; product: string; image: string; created_at: string }[] };
     return (await res.json()) as { items: { job_id: string; product: string; image: string; created_at: string }[] };
   },
+  demoAvailable: async () => {
+    const res = await fetch("/api/demo/available");
+    if (!res.ok) return { available: true, authed: false, reason: "unknown" };
+    return (await res.json()) as { available: boolean; authed: boolean; reason: string };
+  },
   demoReset: async () => {
     const res = await fetch("/api/demo/reset", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     if (!res.ok) throw new Error(`reset: ${res.status}`);

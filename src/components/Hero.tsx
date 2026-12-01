@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useCta } from "@/lib/useCta";
 import { IconArrowRight } from "@tabler/icons-react";
 
 const DECK = [
@@ -9,6 +10,7 @@ const DECK = [
 ];
 
 export function Hero() {
+  const { createCard } = useCta();
   const [i, setI] = useState(0);
   const [hover, setHover] = useState(false);
 
@@ -40,7 +42,7 @@ export function Hero() {
             Для селлеров Wildberries и Ozon — комплект карточек из одного фото за ~40 секунд.
           </p> */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a href="#cta" className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></a>
+            <a href={createCard} className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></a>
             <a href="#styles" className="btn btn-ghost">Посмотреть стили</a>
           </div>
           <div className="mt-6 flex flex-wrap gap-2.5">
