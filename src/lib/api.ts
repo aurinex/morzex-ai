@@ -54,6 +54,33 @@ export interface StyleGroup {
   styles: StyleItem[];
 }
 
+export interface CategoryItem {
+  code: string;
+  name: string;
+  desc: string;
+  attributes: string[];
+  questions: string[];
+}
+
+export interface CategoryGroup {
+  code: string;
+  name: string;
+  items: CategoryItem[];
+}
+
+export interface CategoriesResponse {
+  items: CategoryGroup[];
+  count: number;
+}
+
+export interface AnalyzeResult {
+  ok: boolean;
+  title: string;
+  description: string;
+  category: string;
+  attributes: string[];
+}
+
 export interface DemoStatus {
   job_id: string;
   status: "running" | "done" | "failed";
@@ -81,6 +108,20 @@ export const api = {
   stats: () => get<Stats>("/api/stats"),
   faq: () => get<{ items: FaqItem[] }>("/api/faq"),
   styles: () => get<{ items: StyleGroup[] }>("/api/styles"),
+  categories: () => get<CategoriesResponse>("/api/categories"),
+
+  analyze: async (image_b64: string) => {
+    const res = await fetch("/api/demo/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image_b64 }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(typeof body?.detail === "string" ? body.detail : "Не удалось разобрать фото");
+    }
+    return (await res.json()) as AnalyzeResult;
+  },
 
   lead: async (payload: {
     name: string;
@@ -98,7 +139,7 @@ export const api = {
     return (await res.json()) as { ok: boolean; id: string };
   },
 
-  demo: async (payload: { product: string; category: string; style?: string; image_b64?: string }) => {
+  demo: async (payload: { product: string; category: string; style?: string; description?: string; attributes?: string[]; image_b64?: string }) => {
     const res = await fetch("/api/demo", {
       method: "POST",
       headers: { "content-type": "application/json" },
