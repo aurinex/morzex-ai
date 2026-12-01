@@ -124,7 +124,7 @@ export function Styles() {
             const abs = Math.abs(delta);
             const scale = abs === 0 ? 1 : abs === 1 ? 0.78 : 0.6;
             const x = delta * unit * (abs === 2 ? 1.5 : 1);
-            const rot = delta === 0 ? 0 : delta < 0 ? 22 : -22;
+            const rot = delta === 0 ? 0 : delta < 0 ? 16 : -16;
             const cardW = mainW * scale;
             return (
               <div
@@ -137,7 +137,7 @@ export function Styles() {
                   transform: `translate(-50%, -50%) translateX(${x}px) rotateY(${rot}deg) scale(${abs === 0 ? 1 : 1})`,
                   zIndex: 10 - abs,
                   opacity: abs === 2 ? 0.55 : 1,
-                  filter: abs === 0 ? "none" : `brightness(${abs === 1 ? 0.72 : 0.5})`,
+                  filter: abs === 0 ? "none" : `brightness(${abs === 1 ? 0.88 : 0.68})`,
                 }}
                 aria-current={delta === 0 ? "true" : undefined}
                 aria-hidden={abs !== 0}
@@ -173,8 +173,8 @@ export function Styles() {
               </span>
             </div>
           </div>
-          <button onClick={tryStyle} className="btn btn-primary">
-            Попробовать · {current?.name ?? "этот стиль"} <IconArrowRight size={16} stroke={2.2} />
+          <button onClick={tryStyle} className="btn !bg-accent-2 !text-ink !text-[0.9375rem] px-6">
+            Попробовать «{current?.name ?? "этот стиль"}» <IconArrowRight size={16} stroke={2.2} />
           </button>
         </div>
       </div>
