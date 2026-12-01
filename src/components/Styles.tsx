@@ -73,9 +73,10 @@ export function Styles() {
   const gap = Math.max(10, mainW * 0.05);
   const rawX1 = mainW * (0.5 + 0.72 / 2) + gap;
   const rawX2 = rawX1 + mainW * ((0.72 + 0.58) / 2) + gap;
-  const fit = Math.min(1, (width / 2 - 6) / (rawX2 + mainW * 0.29));
-  const x1 = rawX1 * fit;
-  const x2 = rawX2 * fit;
+  const maxX1 = width / 2 - (mainW * 0.72) / 2 - 4;
+  const maxX2 = width / 2 - (mainW * 0.58) / 2 - 4;
+  const x1 = Math.min(rawX1, maxX1);
+  const x2 = Math.max(x1, Math.min(rawX2, maxX2));
   const showFar = width >= 560;
 
   return (
