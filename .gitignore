@@ -29,3 +29,7 @@ api/.venv
 __pycache__/
 *.pyc
 api/.admin_token
+# выгрузки конкурентов / HAR (не публиковать)
+src/har/*.har
+src/har/*.jsonl
+src/har/fabula_prompts.json

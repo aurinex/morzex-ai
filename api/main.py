@@ -449,6 +449,42 @@ DEMO_STAGES = [
 ]
 
 
+
+# ---------------------- БИБЛИОТЕКА ПРОМПТОВ (импорт) ------------------------
+@app.get("/api/prompts/library")
+def prompts_library(
+    q: str = "",
+    category: str = "",
+    subcategory: str = "",
+    limit: int = 20,
+    skip: int = 0,
+) -> dict[str, Any]:
+    flt: dict[str, Any] = {}
+    if category:
+        flt["category_name"] = category
+    if subcategory:
+        flt["subcategory"] = subcategory
+    if q:
+        flt["$or"] = [
+            {"name": {"$regex": re.escape(q), "$options": "i"}},
+            {"prompt": {"$regex": re.escape(q), "$options": "i"}},
+            {"subcategory": {"$regex": re.escape(q), "$options": "i"}},
+        ]
+    limit = max(1, min(limit, 100))
+    total = db.prompts_library.count_documents(flt)
+    cur = db.prompts_library.find(flt, {"_id": 0, "old_preview": 0, "text_hash": 0}).sort("name", 1).skip(skip).limit(limit)
+    return {"total": total, "items": list(cur)}
+
+
+@app.get("/api/prompts/library/stats")
+def prompts_library_stats() -> dict[str, Any]:
+    total = db.prompts_library.count_documents({})
+    by_cat = list(db.prompts_library.aggregate([
+        {"$group": {"_id": "$category_name", "n": {"$sum": 1}}},
+        {"$sort": {"n": -1}},
+    ]))
+    return {"total": total, "categories": [{"name": c["_id"] or "—", "count": c["n"]} for c in by_cat]}
+
 @app.post("/api/demo/reset")
 def demo_reset(request: Request, response: Response) -> dict[str, Any]:
     """ВРЕМЕННО: сброс лимитов демо для текущего браузера и IP."""
