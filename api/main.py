@@ -243,16 +243,19 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
             ref_path = None
 
     payload = json.dumps({"model": "gpt-image-2.6-flare", "prompt": prompt, "n": 1, "size": "1024x1536"})
-    attempts = 2 if ref_path else 3
+    attempts = 4 if ref_path else 3
     try:
         for attempt in range(attempts):
             if ref_path and ref_path.exists():
-                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer {key}",
-                       "-F", "model=gpt-image-2.6-flare", "-F", f"image=@{ref_path}",
+                model = "gpt-image-2.6-flare" if attempt < 2 else "gpt-image-2.6-sunburst"
+                cmd = ["curl", "-s", "-m", "120", "-H", f"Authorization: Bearer {key}",
+                       "-F", f"model={model}", "-F", f"image=@{ref_path}",
                        "-F", f"prompt={prompt}", "-F", "size=1024x1536",
                        "https://api.marketllmapi.ru/v1/images/edits"]
             else:
-                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer {key}",
+                model = "gpt-image-2.6-flare" if attempt < 2 else "gpt-image-2.6-sunburst"
+                payload = json.dumps({"model": model, "prompt": prompt, "n": 1, "size": "1024x1536"})
+                cmd = ["curl", "-s", "-m", "150", "-H", f"Authorization: Bearer {key}",
                        "-H", "Content-Type: application/json", "-d", payload,
                        "https://api.marketllmapi.ru/v1/images/generations"]
             proc = subprocess.run(cmd, capture_output=True)
@@ -262,11 +265,11 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
             except Exception:
                 try:
                     with open("/tmp/vitrina-provider.log", "a") as fh:
-                        fh.write(f"{now().isoformat()} attempt={attempt} photo={bool(ref_path)} "
-                                 f"len={len(prompt)} resp={raw[:220]!r}\n")
+                        fh.write(f"{now().isoformat()} attempt={attempt} model={model} rc={proc.returncode} "
+                                 f"photo={bool(ref_path)} len={len(prompt)} resp={raw[:220]!r}\n")
                 except Exception:
                     pass
-                time.sleep(3 + attempt * 4)
+                time.sleep(2 + attempt * 3)
                 continue
             DEMO_IMG.mkdir(parents=True, exist_ok=True)
             png = DEMO_IMG / f"demo_{job_id}.png"
@@ -284,6 +287,7 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
 
     cached_flag = False
     if not image_url:
+        # провайдер не ответил: показываем похожий пример из кэша и НЕ тратим лимит демо
         cached = db.jobs.find_one(
             {"status": "done", "image": {"$ne": ""}, "category": req.category}, sort=[("created_at", -1)]
         ) or db.jobs.find_one({"status": "done", "image": {"$ne": ""}}, sort=[("created_at", -1)])
@@ -293,7 +297,13 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
             fallbacks = ["/img/s01.webp", "/img/s02.webp", "/img/s05.webp", "/img/s08.webp"]
             image_url = fallbacks[int(time.time()) % len(fallbacks)]
         cached_flag = True
-        error = ""
+        error = "provider_failed"
+        db.demo_events.delete_one({"job_id": job_id})
+        try:
+            with open("/tmp/vitrina-provider.log", "a") as fh:
+                fh.write(f"{now().isoformat()} FALLBACK job={job_id} attempts={attempts} photo={bool(ref_path)}\n")
+        except Exception:
+            pass
 
     doc = db.jobs.find_one({"job_id": job_id}) or {}
     started = doc.get("created_at") or now()
