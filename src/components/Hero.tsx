@@ -36,7 +36,10 @@ export function Hero() {
           <h1 className="display-xl text-fg">
             Карточка,<br />которую<br /><span className="text-hl">хочется открыть</span>
           </h1>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <p className="lead-hero mt-5">
+            Для селлеров Wildberries и Ozon — комплект карточек из одного фото за ~40 секунд.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <a href="#cta" className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></a>
             <a href="#styles" className="btn btn-ghost">Посмотреть стили</a>
           </div>
@@ -78,18 +81,21 @@ export function Hero() {
             })}
           </div>
 
-          <div className="mx-auto mt-4 flex max-w-[18.75rem] items-center justify-between gap-3">
+          <div className="mx-auto mt-3 flex flex-col items-center gap-0.5">
             <p className="whitespace-nowrap font-mono text-[0.6562rem] uppercase tracking-[0.12em] text-fg-muted">
               Комплект: 6 изображений · 40 секунд
             </p>
-            <div className="flex gap-1.5">
+            <div className="flex">
               {DECK.map((c, idx) => (
                 <button
                   key={c.src}
                   onClick={() => setI(idx)}
                   aria-label={`Пример ${idx + 1}`}
-                  className={`h-1.5 rounded-full transition-all ${idx === i ? "w-6 bg-accent" : "w-1.5 bg-border-strong hover:bg-fg-subtle"}`}
-                />
+                  aria-current={idx === i ? "true" : undefined}
+                  className="group grid h-11 w-11 place-items-center rounded-full"
+                >
+                  <span className={`block h-1.5 rounded-full transition-all ${idx === i ? "w-6 bg-accent" : "w-1.5 bg-border-strong group-hover:bg-fg-subtle"}`} />
+                </button>
               ))}
             </div>
           </div>
