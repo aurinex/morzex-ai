@@ -113,6 +113,7 @@ export function Demo() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeErr, setAnalyzeErr] = useState("");
   const [limitMsg, setLimitMsg] = useState("");
+  const [errorOpen, setErrorOpen] = useState(false);
 
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
   const [styles, setStyles] = useState<StyleGroup[]>([]);
@@ -153,6 +154,13 @@ export function Demo() {
       window.removeEventListener("vitrina:preselect-style", onPreset as EventListener);
     };
   }, []);
+
+  useEffect(() => {
+    if (!errorOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setErrorOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [errorOpen]);
 
   const catItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const selectedCat = useMemo<CategoryItem | undefined>(
@@ -275,7 +283,11 @@ export function Demo() {
             // провайдер не ответил: лимит не расходуем, можно повторить
             localStorage.removeItem(USED_KEY);
             setExhausted(false);
-            toast.error("Провайдер не ответил — лимит не потрачен, попробуйте ещё раз");
+            setErrorOpen(true);
+          } else if (st.cached) {
+            localStorage.removeItem(USED_KEY);
+            setExhausted(false);
+            setErrorOpen(true);
           } else if (!st.cached) {
             localStorage.setItem(USED_KEY, "1");
             setExhausted(true);
@@ -551,7 +563,7 @@ export function Demo() {
         <div>
           <div className="flex items-center justify-between gap-3">
             <span className={`text-[0.82rem] font-bold ${failed ? "text-danger" : "text-fg"}`}>
-              {job?.status === "done" ? "Готово" : failed ? "Провайдер не ответил" : job?.stage ?? (busy ? "Ставим в очередь…" : "Готовим…")}
+              {job?.status === "done" ? "Готово" : failed ? "Не получилось сгенерировать" : job?.stage ?? (busy ? "Ставим в очередь…" : "Готовим…")}
             </span>
             <span className="font-mono text-[0.75rem] text-fg-subtle">{job ? `${pct}%` : ""}</span>
           </div>
@@ -698,6 +710,41 @@ export function Demo() {
           </div>
         )}
       </div>
+
+      {errorOpen && (
+        <div
+          className="fixed inset-0 z-[80] grid place-items-center bg-ink/70 p-4 backdrop-blur-sm"
+          role="dialog" aria-modal="true" aria-labelledby="demo-error-title"
+          onClick={(e) => { if (e.target === e.currentTarget) setErrorOpen(false); }}
+        >
+          <div className="w-[min(30rem,100%)] rounded-lg border-2 border-ink bg-surface p-6 shadow-[8px_8px_0_var(--ink)]">
+            <span className="inline-flex size-11 items-center justify-center rounded-full border-2 border-ink bg-accent-2 text-[1.25rem]">!</span>
+            <h3 id="demo-error-title" className="mt-4 font-display text-[1.375rem] font-bold text-fg">
+              Упс, генерация не удалась
+            </h3>
+            <p className="mt-2 text-[0.875rem] leading-relaxed text-fg-muted">
+              {job?.cached
+                ? "Модель не ответила вовремя, поэтому мы показываем похожий пример из кэша — он ниже. Лимит бесплатной генерации не списан."
+                : "Модель не ответила. Лимит бесплатной генерации не списан — можно спокойно попробовать ещё раз."}
+            </p>
+            <p className="mt-2 text-[0.8125rem] text-fg/55">
+              Обычно помогает повторить через минуту. Если не выходит — напишите нам, разберёмся.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" onClick={() => { setErrorOpen(false); void generate(); }} className="btn !bg-accent-2 !text-ink btn-sm">
+                <IconRefresh size={15} /> Попробовать снова
+              </button>
+              <button type="button" onClick={() => setErrorOpen(false)} className="btn btn-ghost btn-sm">
+                {job?.cached ? "Посмотреть пример" : "Закрыть"}
+              </button>
+            </div>
+            <a href="https://t.me/morzex" target="_blank" rel="noreferrer"
+               className="mt-3 inline-block text-[0.8125rem] text-fg/60 underline decoration-fg/25 underline-offset-4 hover:text-fg">
+              Не помогло? Напишите нам — разберёмся
+            </a>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
