@@ -180,7 +180,7 @@
 .styles-stage {
   position: relative;
   height: clamp(330px, 44vw, 560px);
-  perspective: 1400px;
+  perspective: 1000px;
   touch-action: pan-y;
   user-select: none;
   outline-offset: 6px;

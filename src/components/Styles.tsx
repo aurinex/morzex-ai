@@ -56,8 +56,17 @@ export function Styles() {
   };
 
   // размеры карточек от ширины сцены
-  const mainW = Math.min(360, Math.max(210, width * 0.32));
-  const unit = mainW * 0.92;
+  const mainW = Math.min(400, Math.max(220, width * 0.3));
+  const side1W = mainW * 0.72;
+  const side2W = mainW * 0.6;
+  const gap = Math.max(10, mainW * 0.05);
+  const rawX1 = (mainW + side1W) / 2 + gap;
+  const rawX2 = rawX1 + (side1W + side2W) / 2 + gap;
+  // вписываем крайние карточки в ширину сцены
+  const fit = Math.min(1, (width / 2 - 6) / (rawX2 + side2W / 2));
+  const x1 = rawX1 * fit;
+  const x2 = rawX2 * fit;
+  const showFar = width >= 560;
 
   return (
     <section id="styles" className="border-y-2 border-ink bg-bg-deep" style={{ paddingBlock: "clamp(32px, 3.5vw, 56px)" }}>
@@ -122,9 +131,10 @@ export function Styles() {
             if (delta < -n / 2) delta += n;
             if (Math.abs(delta) > OFFSET_VISIBLE) return null;
             const abs = Math.abs(delta);
-            const scale = abs === 0 ? 1 : abs === 1 ? 0.78 : 0.6;
-            const x = delta * unit * (abs === 2 ? 1.5 : 1);
-            const rot = delta === 0 ? 0 : delta < 0 ? 16 : -16;
+            if (abs === 2 && !showFar) return null;
+            const scale = abs === 0 ? 1 : abs === 1 ? 0.72 : 0.6;
+            const x = Math.sign(delta) * (abs === 1 ? x1 : x2);
+            const rot = delta === 0 ? 0 : delta < 0 ? 22 : -22;
             const cardW = mainW * scale;
             return (
               <div
@@ -134,10 +144,10 @@ export function Styles() {
                 style={{
                   width: cardW,
                   height: cardW * 1.42,
-                  transform: `translate(-50%, -50%) translateX(${x}px) rotateY(${rot}deg) scale(${abs === 0 ? 1 : 1})`,
+                  transform: `translate(-50%, -50%) translateX(${x}px) translateZ(${abs === 0 ? 0 : abs === 1 ? -70 : -160}px) rotateY(${rot}deg)`,
                   zIndex: 10 - abs,
                   opacity: abs === 2 ? 0.55 : 1,
-                  filter: abs === 0 ? "none" : `brightness(${abs === 1 ? 0.88 : 0.68})`,
+                  filter: abs === 0 ? "none" : `brightness(${abs === 1 ? 0.7 : 0.45})`,
                 }}
                 aria-current={delta === 0 ? "true" : undefined}
                 aria-hidden={abs !== 0}
