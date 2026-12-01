@@ -9,14 +9,11 @@ export function AccountPage() {
   const [user, setUser] = useState<User | null>(null);
   const [items, setItems] = useState<Gen[]>([]);
   const [loading, setLoading] = useState(true);
-  const [emailReady, setEmailReady] = useState(false);
 
   useEffect(() => {
     api.me().then(async (u) => {
       if (!u) { window.location.href = "/login"; return; }
       setUser(u);
-      const cfg = await api.authConfig();
-      setEmailReady(Boolean(cfg.email));
       const g = await api.generations();
       setItems(g.items);
     }).catch(() => { window.location.href = "/login"; }).finally(() => setLoading(false));
@@ -50,7 +47,7 @@ export function AccountPage() {
         <h1 className="display-md mt-3">{user?.name || user?.email}</h1>
         <p className="mt-1 text-[0.875rem] text-fg-muted">{user?.email} · тариф: <b className="text-fg">{user?.plan === "free" ? "Бесплатный" : user?.plan}</b></p>
 
-        {user && emailReady && !user.email_verified && (
+        {user && !user.email_verified && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border-2 border-ink bg-accent-2/15 p-4">
             <p className="text-[0.875rem] text-fg">
               Почта не подтверждена — подтвердите, чтобы оплачивать и получать письма.
