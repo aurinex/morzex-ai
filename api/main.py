@@ -584,11 +584,10 @@ def check_demo_limit(request: Request, response: Response, kind: str) -> dict[st
         blocked("С вашего адреса лимит демо исчерпан на этот месяц. Напишите нам — поможем.")
     if _count(kind, "ip", subject["ip"], day_ago) >= day_limit:
         blocked("С вашего адреса сегодня лимит демо исчерпан. Попробуйте завтра.")
-    if subject.get("fp"):
-        if _count(kind, "fp", subject["fp"], month_ago) >= month_limit:
-            blocked("Лимит демо на это устройство исчерпан. Создайте аккаунт — там лимиты выше.")
-        if _count(kind, "fp", subject["fp"], day_ago) >= day_limit:
-            blocked("Демо на этом устройстве уже использовано. Создайте аккаунт или повторите через 24 часа.")
+    # fp (sha1 от UA|Accept-Language|sec-ch-ua-platform) одинаковый у ВСЕХ посетителей
+    # с тем же браузером/локалью/ОС, поэтому как лимит он не годится: один посетитель
+    # закрывал демо всем остальным («Демо на этом устройстве уже использовано»).
+    # Значение fp продолжаем писать в demo_events для аналитики, но не блокируем по нему.
     if db.demo_events.count_documents({"kind": kind, "created_at": {"$gte": hour_ago}}) >= g_hour:
         blocked("Демо перегружено — попробуйте через час.")
     return subject
@@ -712,7 +711,7 @@ def demo_available(request: Request, response: Response) -> dict[str, Any]:
     checks = (
         ("cookie_id", subject["cookie_id"]),
         ("ip", subject["ip"]),
-        ("fp", subject.get("fp", "")),
+        # fp не проверяем: он общий для всех с тем же браузером/локалью (см. check_demo_limit)
     )
     for field, value in checks:
         if not value:
