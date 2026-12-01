@@ -139,6 +139,31 @@ export const api = {
     return (await res.json()) as { ok: boolean; id: string };
   },
 
+  register: async (email: string, password: string, name: string) => {
+    const res = await fetch("/api/auth/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password, name }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof body?.detail === "string" ? body.detail : "Не удалось зарегистрироваться");
+    return body as { ok: boolean; user: { id: string; email: string; name: string } };
+  },
+  login: async (email: string, password: string) => {
+    const res = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof body?.detail === "string" ? body.detail : "Не удалось войти");
+    return body as { ok: boolean; user: { id: string; email: string; name: string } };
+  },
+  logout: async () => { await fetch("/api/auth/logout", { method: "POST" }); },
+  me: async () => {
+    const res = await fetch("/api/auth/me");
+    if (res.status === 401) return null;
+    if (!res.ok) throw new Error("me failed");
+    const body = await res.json();
+    return body.user as { id: string; email: string; name: string; plan: string; telegram?: string };
+  },
+  generations: async () => {
+    const res = await fetch("/api/account/generations");
+    if (!res.ok) return { items: [] as { job_id: string; product: string; image: string; created_at: string }[] };
+    return (await res.json()) as { items: { job_id: string; product: string; image: string; created_at: string }[] };
+  },
   demoReset: async () => {
     const res = await fetch("/api/demo/reset", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     if (!res.ok) throw new Error(`reset: ${res.status}`);

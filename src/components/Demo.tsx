@@ -591,7 +591,7 @@ export function Demo() {
                 <IconRefresh size={15} /> Сделать ещё
               </button>
             )}
-            <a href="#cta" className="btn btn-lime btn-sm">Полный комплект</a>
+            <a href="/register" className="btn btn-lime btn-sm">Полный комплект</a>
           </div>
         ) : failed ? (
           <button type="button" onClick={() => { if (title.trim() && category) void generate(); else resetToStart(); }} className="btn btn-ghost btn-sm w-full">

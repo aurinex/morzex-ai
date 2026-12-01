@@ -67,6 +67,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+import auth as auth_mod  # noqa: E402
+
+app.include_router(auth_mod.router)
+
 app.add_middleware(
     TrustedHostMiddleware,
     allowed_hosts=[
@@ -411,7 +415,25 @@ def _count(kind: str, field: str, value: str, since: datetime) -> int:
 
 def check_demo_limit(request: Request, response: Response, kind: str) -> dict[str, str]:
     subject = demo_subject(request, response)
+    user = auth_mod.current_user(request)
+    if user:
+        subject["type"] = "user"
+        subject["user_id"] = user["id"]
+
     if is_privileged(request):
+        return subject
+
+    if user:
+        subject["type"] = "user"
+        subject["user_id"] = user["id"]
+        day_limit, month_limit, g_hour = (3, 60, 120) if kind == "generate" else (30, 300, 200)
+        now_ts = now()
+        day_ago = datetime.fromtimestamp(now_ts.timestamp() - 86400, timezone.utc)
+        month_ago = datetime.fromtimestamp(now_ts.timestamp() - 30 * 86400, timezone.utc)
+        if _count(kind, "user_id", user["id"], month_ago) >= month_limit:
+            raise HTTPException(status_code=429, detail="Месячный лимит аккаунта исчерпан — оформите подписку")
+        if _count(kind, "user_id", user["id"], day_ago) >= day_limit:
+            raise HTTPException(status_code=429, detail="Дневной лимит аккаунта исчерпан — попробуйте завтра")
         return subject
     day_limit, month_limit, g_hour = LIMITS[kind]
     now_ts = now()
@@ -470,6 +492,7 @@ def create_demo(req: DemoRequest, request: Request, response: Response) -> dict[
     job_id = uuid.uuid4().hex[:12]
     db.jobs.insert_one({
         "job_id": job_id,
+        "user_id": subject.get("user_id", ""),
         **{k: v for k, v in req.model_dump().items() if k != "image_b64"},
         "with_photo": bool(req.image_b64),
         "created_at": now(),
@@ -514,6 +537,18 @@ def prompts_library(
     total = db.prompts_library.count_documents(flt)
     cur = db.prompts_library.find(flt, {"_id": 0, "old_preview": 0, "text_hash": 0}).sort("name", 1).skip(skip).limit(limit)
     return {"total": total, "items": list(cur)}
+
+
+@app.get("/api/account/generations")
+def account_generations(request: Request, limit: int = 20) -> dict[str, Any]:
+    user = auth_mod.current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Не авторизован")
+    cur = db.jobs.find(
+        {"user_id": user["id"], "status": "done"},
+        {"_id": 0, "job_id": 1, "product": 1, "image": 1, "created_at": 1, "cached": 1},
+    ).sort("created_at", -1).limit(max(1, min(limit, 100)))
+    return {"items": list(cur)}
 
 
 @app.get("/api/prompts/library/stats")

@@ -38,7 +38,7 @@ export function Pricing() {
                 ))}
               </ul>
 
-              <a href="#cta" className={`btn mt-auto w-full ${p.highlight ? "btn-primary" : "btn-ghost"}`}>{p.cta}</a>
+              <a href="/register" className={`btn mt-auto w-full ${p.highlight ? "btn-primary" : "btn-ghost"}`}>{p.cta}</a>
             </div>
           ))}
         </div>

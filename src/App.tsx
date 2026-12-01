@@ -18,6 +18,8 @@ import { Footer } from "@/components/Footer";
 import { Admin } from "@/components/Admin";
 import { Privacy } from "@/components/Privacy";
 import { CookieNotice } from "@/components/CookieNotice";
+import { AuthPage } from "@/components/AuthPage";
+import { AccountPage } from "@/components/AccountPage";
 
 type Theme = "dark" | "light";
 
@@ -37,6 +39,18 @@ export default function App() {
 
   const path = window.location.pathname.replace(/\/+$/, "");
 
+
+  if (path === "/login") {
+    return (<><AuthPage mode="login" /><Toaster theme={theme} position="bottom-right" /></>);
+  }
+
+  if (path === "/register") {
+    return (<><AuthPage mode="register" /><Toaster theme={theme} position="bottom-right" /></>);
+  }
+
+  if (path === "/account") {
+    return (<><AccountPage /><Toaster theme={theme} position="bottom-right" /></>);
+  }
 
   if (path === "/privacy") {
     return (<><Privacy /><Toaster theme={theme} position="bottom-right"
