@@ -385,8 +385,10 @@ def check_demo_limit(request: Request, response: Response, kind: str) -> dict[st
     month_ago = datetime.fromtimestamp(now_ts.timestamp() - 30 * 86400, timezone.utc)
     hour_ago = datetime.fromtimestamp(now_ts.timestamp() - 3600, timezone.utc)
 
+    cookie_value = f"vdid={_sign(subject['cookie_id'])}; Path=/; Max-Age=63072000; HttpOnly; SameSite=Lax"
+
     def blocked(message: str) -> None:
-        raise HTTPException(status_code=429, detail=message)
+        raise HTTPException(status_code=429, detail=message, headers={"set-cookie": cookie_value})
 
     if _count(kind, "cookie_id", subject["cookie_id"], month_ago) >= c_month:
         blocked("Лимит демо на этот браузер исчерпан (3 в месяц). Оформите подписку — или напишите нам.")
