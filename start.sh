@@ -9,7 +9,7 @@ sleep 1
 
 cd "$DIR/api"
 [ -f "$HOME/.local/state/wg/admin.token" ] && export VITRINA_ADMIN_TOKEN="$(cat "$HOME/.local/state/wg/admin.token")"
-setsid ./.venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 >> /tmp/vitrina-api.log 2>&1 &
+setsid env -u PYTHONPATH -u VIRTUAL_ENV -u PYTHONHOME ./.venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000 >> /tmp/vitrina-api.log 2>&1 &
 echo "API:   http://192.168.51.189:8000/api/health"
 
 if [ "$MODE" = "dev" ]; then
