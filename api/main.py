@@ -25,17 +25,18 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Literal
+from datetime import datetime, timedelta, timezone
+from typing import Annotated, Any, Literal
 
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 from pymongo import ASCENDING, MongoClient
@@ -78,6 +79,33 @@ app.add_middleware(
         "192.168.51.189", "10.10.10.5", "localhost", "127.0.0.1", "testserver",
     ],
 )
+# API отдаёт JSON (стили/промпты — десятки КБ), сжимаем на лету
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+MAX_BODY_BYTES = 16 * 1024 * 1024  # демо принимает фото до 14 МБ base64
+
+
+@app.middleware("http")
+async def hardening_headers(request: Request, call_next):
+    """Лимит тела запроса, кэш статики и базовые security-заголовки."""
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
+        return JSONResponse(status_code=413, content={"detail": "Слишком большой запрос"})
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/assets/"):
+        response.headers.setdefault("cache-control", "public, max-age=31536000, immutable")
+    elif path.startswith("/img/"):
+        response.headers.setdefault("cache-control", "public, max-age=3600")
+    elif path.startswith("/api/"):
+        response.headers.setdefault("cache-control", "no-store")
+    response.headers.setdefault("x-content-type-options", "nosniff")
+    response.headers.setdefault("referrer-policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("x-frame-options", "SAMEORIGIN")
+    response.headers.setdefault("permissions-policy", "camera=(), microphone=(), geolocation=()")
+    if "server" in response.headers:
+        del response.headers["server"]
+    return response
 
 
 def now() -> datetime:
@@ -93,6 +121,35 @@ def on_startup() -> None:
     db.showcase.create_index([("order", ASCENDING)])
     db.leads.create_index([("created_at", ASCENDING)])
     db.jobs.create_index([("created_at", ASCENDING)])
+    # индексы под горячие выборки (демо-лимиты, история, поиск)
+    db.jobs.create_index([("job_id", ASCENDING)])
+    db.jobs.create_index([("user_id", ASCENDING), ("status", ASCENDING), ("created_at", ASCENDING)])
+    db.jobs.create_index([("status", ASCENDING), ("created_at", ASCENDING)])
+    db.demo_events.create_index([("kind", ASCENDING), ("created_at", ASCENDING)])
+    db.demo_events.create_index([("cookie_id", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)])
+    db.demo_events.create_index([("ip", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)])
+    db.demo_events.create_index([("fp", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)])
+    db.demo_events.create_index([("user_id", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)])
+    db.prompts_library.create_index([("name", ASCENDING)])
+    db.prompts_library.create_index([("category_name", ASCENDING), ("subcategory", ASCENDING)])
+    db.analysis.create_index([("created_at", ASCENDING)])
+    db.plans.create_index([("order", ASCENDING)])
+    db.faq.create_index([("order", ASCENDING)])
+    db.categories.create_index([("order", ASCENDING)])
+    db.styles.create_index([("order", ASCENDING)])
+    db.prompts.create_index([("code", ASCENDING)])
+    # «зависшие» задания иначе навсегда занимают очередь DEMO_MAX_RUNNING
+    db.jobs.update_many(
+        {"status": "running", "created_at": {"$lt": now() - timedelta(minutes=10)}},
+        {"$set": {"status": "failed", "error": "stale", "finished_at": now()}},
+    )
+    # хвосты временных файлов от упавших воркеров
+    for p in Path("/tmp").glob("vitrina_ref_*"):
+        try:
+            if p.is_file() and time.time() - p.stat().st_mtime > 3600:
+                p.unlink()
+        except OSError:
+            pass
 
 
 @app.get("/api/health")
@@ -100,8 +157,9 @@ def health() -> dict[str, Any]:
     try:
         version = client.server_info().get("version")
         mongo_ok = True
-    except Exception as exc:  # noqa: BLE001
-        version, mongo_ok = str(exc)[:120], False
+    except Exception:  # noqa: BLE001
+        # наружу не отдаём текст ошибки — в нём бывают адреса и детали инфраструктуры
+        version, mongo_ok = "unavailable", False
     return {
         "status": "ok" if mongo_ok else "degraded",
         "mongo": {"ok": mongo_ok, "version": version, "db": DB_NAME},
@@ -123,6 +181,7 @@ def version() -> dict[str, Any]:
 
 @app.get("/api/showcase")
 def showcase(limit: int = 24) -> dict[str, Any]:
+    limit = max(1, min(limit, 100))
     items = list(db.showcase.find({}, {"_id": 0}).sort("order", ASCENDING).limit(limit))
     return {"items": items, "count": len(items)}
 
@@ -155,10 +214,19 @@ class Lead(BaseModel):
 
 
 @app.post("/api/lead")
-def create_lead(lead: Lead) -> dict[str, Any]:
+def create_lead(lead: Lead, request: Request) -> dict[str, Any]:
+    """Заявка с лендинга. Без авторизации — поэтому режем флуд по IP и глобально."""
+    ip = client_ip(request)
+    hour_ago = now() - timedelta(hours=1)
+    if not is_privileged(request):
+        if db.leads.count_documents({"ip": ip, "created_at": {"$gte": hour_ago}}) >= 10:
+            raise HTTPException(status_code=429, detail="Слишком много заявок — попробуйте позже")
+        if db.leads.count_documents({"created_at": {"$gte": hour_ago}}) >= 120:
+            raise HTTPException(status_code=429, detail="Слишком много заявок — попробуйте позже")
     doc = lead.model_dump()
     doc["created_at"] = now()
     doc["status"] = "new"
+    doc["ip"] = ip
     res = db.leads.insert_one(doc)
     return {"ok": True, "id": str(res.inserted_id)}
 
@@ -168,7 +236,7 @@ class DemoRequest(BaseModel):
     category: str = Field(default="other", max_length=60)
     style: str = Field(default="", max_length=40)
     description: str = Field(default="", max_length=1200)
-    attributes: list[str] = Field(default_factory=list)
+    attributes: list[Annotated[str, Field(max_length=120)]] = Field(default_factory=list, max_length=20)
     image_b64: str | None = Field(default=None, max_length=14_000_000)
 
 
@@ -176,6 +244,36 @@ DEMO_IMG = Path(__file__).resolve().parent.parent / "public" / "img"
 DEMO_KEY_FILE = Path.home() / ".local/state/wg/marketllm.key"
 DEMO_LIMIT_PER_HOUR = 60
 DEMO_MAX_RUNNING = 3
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+
+def _log_private(path: str, line: str) -> None:
+    """Логи с пользовательскими данными пишем только владельцу (0600)."""
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a") as fh:
+            fh.write(line)
+        os.chmod(path, 0o600)  # файл мог достаться с 0644 от прошлых версий
+    except OSError:
+        pass
+
+
+def decode_image_b64(raw_b64: str) -> bytes:
+    """Декодирует data-URL/base64, проверяет размер и сигнатуру картинки."""
+    raw = raw_b64.split(",", 1)[-1]
+    if len(raw) * 3 // 4 > MAX_UPLOAD_BYTES:
+        raise ValueError("image_too_large")
+    try:
+        data = base64.b64decode(raw, validate=False)
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError("bad_base64") from exc
+    if not data or len(data) > MAX_UPLOAD_BYTES:
+        raise ValueError("image_too_large")
+    if data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\xff\xd8\xff"):
+        return data
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return data
+    raise ValueError("unsupported_image")
 
 
 def demo_prompt(req: DemoRequest) -> str:
@@ -236,43 +334,48 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
     ref_path: Path | None = None
     if req.image_b64:
         try:
-            raw = req.image_b64.split(",", 1)[-1]
             ref_path = Path(f"/tmp/vitrina_ref_{job_id}.png")
-            ref_path.write_bytes(base64.b64decode(raw))
+            ref_path.write_bytes(decode_image_b64(req.image_b64))
             prompt += (
                 "\nФОТО ТОВАРА загружено: используй именно его, сохрани форму, цвет и детали без изменений, "
                 "меняй только окружение и добавляй графику вокруг."
             )
-        except Exception:
+        except ValueError:
+            # битый/слишком большой файл — генерируем без фото, но не молчим
             ref_path = None
+            error = "bad_image"
+        except Exception:  # noqa: BLE001
+            ref_path = None
+            error = "ref_write_failed"
 
-    payload = json.dumps({"model": "gpt-image-2.6-flare", "prompt": prompt, "n": 1, "size": "1024x1536"})
-    attempts = 4 if ref_path else 3
+    # ключ провайдера — через stdin-конфиг curl, чтобы он не светился в ps/proc
+    auth_conf = ("header = \"Authorization: Bearer " + key + "\"\n").encode()
+    attempts = 3 if ref_path else 2
     try:
         for attempt in range(attempts):
+            current = db.jobs.find_one({"job_id": job_id}, {"status": 1}) or {}
+            if current.get("status") not in (None, "running"):
+                break  # задание уже закрыто (таймаут/кэш) — не жжём провайдера
             if ref_path and ref_path.exists():
                 model = "gpt-image-2.6-flare" if attempt < 2 else "gpt-image-2.6-sunburst"
-                cmd = ["curl", "-s", "-m", "120", "-H", f"Authorization: Bearer {key}",
+                cmd = ["curl", "-sS", "-m", "90", "--connect-timeout", "10", "--config", "-",
                        "-F", f"model={model}", "-F", f"image=@{ref_path}",
                        "-F", f"prompt={prompt}", "-F", "size=1024x1536",
                        "https://api.marketllmapi.ru/v1/images/edits"]
             else:
                 model = "gpt-image-2.6-flare" if attempt < 2 else "gpt-image-2.6-sunburst"
                 payload = json.dumps({"model": model, "prompt": prompt, "n": 1, "size": "1024x1536"})
-                cmd = ["curl", "-s", "-m", "150", "-H", f"Authorization: Bearer {key}",
+                cmd = ["curl", "-sS", "-m", "90", "--connect-timeout", "10", "--config", "-",
                        "-H", "Content-Type: application/json", "-d", payload,
                        "https://api.marketllmapi.ru/v1/images/generations"]
-            proc = subprocess.run(cmd, capture_output=True)
+            proc = subprocess.run(cmd, capture_output=True, input=auth_conf, timeout=120)
             raw = proc.stdout.decode(errors="replace")
             try:
                 b64 = (json.loads(raw).get("data") or [{}])[0]["b64_json"]
             except Exception:
-                try:
-                    with open("/tmp/vitrina-provider.log", "a") as fh:
-                        fh.write(f"{now().isoformat()} attempt={attempt} model={model} rc={proc.returncode} "
-                                 f"photo={bool(ref_path)} len={len(prompt)} resp={raw[:220]!r}\n")
-                except Exception:
-                    pass
+                _log_private("/tmp/vitrina-provider.log",
+                             f"{now().isoformat()} attempt={attempt} model={model} rc={proc.returncode} "
+                             f"photo={bool(ref_path)} len={len(prompt)} resp={raw[:220]!r}\n")
                 time.sleep(2 + attempt * 3)
                 continue
             DEMO_IMG.mkdir(parents=True, exist_ok=True)
@@ -303,11 +406,8 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
         cached_flag = True
         error = "provider_failed"
         db.demo_events.delete_one({"job_id": job_id})
-        try:
-            with open("/tmp/vitrina-provider.log", "a") as fh:
-                fh.write(f"{now().isoformat()} FALLBACK job={job_id} attempts={attempts} photo={bool(ref_path)}\n")
-        except Exception:
-            pass
+        _log_private("/tmp/vitrina-provider.log",
+                     f"{now().isoformat()} FALLBACK job={job_id} attempts={attempts}\n")
 
     doc = db.jobs.find_one({"job_id": job_id}) or {}
     started = doc.get("created_at") or now()
@@ -325,16 +425,28 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
     )
 
 
+def _safe_errors(errors: Any) -> list[dict[str, Any]]:
+    """Ошибки валидации без пользовательских значений: в input лежит тело целиком (до 14 МБ)."""
+    out: list[dict[str, Any]] = []
+    for err in errors[:8]:
+        item: dict[str, Any] = {
+            "type": str(err.get("type", ""))[:60],
+            "loc": [str(x)[:40] for x in err.get("loc", [])][:4],
+            "msg": str(err.get("msg", ""))[:200],
+        }
+        ctx = err.get("ctx")
+        if isinstance(ctx, dict):
+            item["ctx"] = {str(k): v for k, v in ctx.items() if isinstance(v, (int, float))}
+        out.append(item)
+    return out
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_log(request: Request, exc: RequestValidationError) -> JSONResponse:
-    """Пишем причину 422 в лог, чтобы не гадать по «[object Object]»."""
-    try:
-        body = await request.body()
-        with open("/tmp/vitrina-422.log", "a") as fh:
-            fh.write(f"{now().isoformat()} {request.url.path} len={len(body)} {exc.errors()}\n")
-    except Exception:
-        pass
-    return JSONResponse(status_code=422, content={"detail": exc.errors()})
+    """Пишем причину 422 в приватный лог, чтобы не гадать по «[object Object]»."""
+    errors = _safe_errors(exc.errors())
+    _log_private("/tmp/vitrina-422.log", f"{now().isoformat()} {request.url.path} {errors}\n")
+    return JSONResponse(status_code=422, content={"detail": errors})
 
 
 
@@ -372,19 +484,36 @@ def client_ip(request: Request) -> str:
     if os.getenv("TRUST_PROXY") == "1":
         fwd = request.headers.get("x-forwarded-for", "")
         if fwd:
-            return fwd.split(",")[0].strip()
+            # берём ПОСЛЕДНИЙ хоп: его дописал наш прокси. Первый клиент подделывает,
+            # иначе лимиты обходятся заголовком X-Forwarded-For.
+            return fwd.split(",")[-1].strip()
     return request.client.host if request.client else "0.0.0.0"
+
+
+def _admin_token() -> str:
+    token = os.getenv("VITRINA_ADMIN_TOKEN", "")
+    if not token and ADMIN_TOKEN_FILE.exists():
+        token = ADMIN_TOKEN_FILE.read_text().strip()
+    return token
 
 
 def is_privileged(request: Request) -> bool:
     """Админ-токен и локальная сеть — без лимитов (для тестов и админки)."""
     token = request.headers.get("x-admin-token", "")
-    if token and ADMIN_TOKEN_FILE.exists() and hmac.compare_digest(token, ADMIN_TOKEN_FILE.read_text().strip()):
+    expected = _admin_token()
+    if token and expected and hmac.compare_digest(token, expected):
         return True
     ip = client_ip(request)
     if os.getenv("DEMO_BYPASS_LAN", "1") != "1":
         return False
     return ip == "127.0.0.1" or ip.startswith("192.168.") or ip.startswith("10.")
+
+
+def _demo_cookie_header(uid: str, secure: bool) -> str:
+    parts = [f"vdid={_sign(uid)}", "Path=/", "Max-Age=63072000", "HttpOnly", "SameSite=Lax"]
+    if secure:
+        parts.append("Secure")
+    return "; ".join(parts)
 
 
 def demo_subject(request: Request, response: Response) -> dict[str, str]:
@@ -393,7 +522,8 @@ def demo_subject(request: Request, response: Response) -> dict[str, str]:
     if not uid:
         uid = _secrets.token_hex(12)
     response.set_cookie(
-        "vdid", _sign(uid), max_age=63072000, httponly=True, samesite="lax", path="/",
+        "vdid", _sign(uid), max_age=63072000, httponly=True, samesite="lax",
+        secure=auth_mod.is_secure(request), path="/",
     )
     ua = request.headers.get("user-agent", "")
     lang = request.headers.get("accept-language", "")
@@ -441,7 +571,7 @@ def check_demo_limit(request: Request, response: Response, kind: str) -> dict[st
     month_ago = datetime.fromtimestamp(now_ts.timestamp() - 30 * 86400, timezone.utc)
     hour_ago = datetime.fromtimestamp(now_ts.timestamp() - 3600, timezone.utc)
 
-    cookie_value = f"vdid={_sign(subject['cookie_id'])}; Path=/; Max-Age=63072000; HttpOnly; SameSite=Lax"
+    cookie_value = _demo_cookie_header(subject["cookie_id"], auth_mod.is_secure(request))
 
     def blocked(message: str) -> None:
         raise HTTPException(status_code=429, detail=message, headers={"set-cookie": cookie_value})
@@ -493,6 +623,9 @@ def create_demo(req: DemoRequest, request: Request, response: Response) -> dict[
     db.jobs.insert_one({
         "job_id": job_id,
         "user_id": subject.get("user_id", ""),
+        # привязка к браузеру: /api/demo/{job_id} не должен отдавать чужую задачу
+        "cookie_id": subject.get("cookie_id", ""),
+        "fp": subject.get("fp", ""),
         **{k: v for k, v in req.model_dump().items() if k != "image_b64"},
         "with_photo": bool(req.image_b64),
         "created_at": now(),
@@ -516,9 +649,9 @@ DEMO_STAGES = [
 # ---------------------- БИБЛИОТЕКА ПРОМПТОВ (импорт) ------------------------
 @app.get("/api/prompts/library")
 def prompts_library(
-    q: str = "",
-    category: str = "",
-    subcategory: str = "",
+    q: str = Query(default="", max_length=200),
+    category: str = Query(default="", max_length=80),
+    subcategory: str = Query(default="", max_length=80),
     limit: int = 20,
     skip: int = 0,
 ) -> dict[str, Any]:
@@ -528,12 +661,14 @@ def prompts_library(
     if subcategory:
         flt["subcategory"] = subcategory
     if q:
+        # re.escape обязателен: иначе пользовательский regex/оператор Mongo уходит в запрос
         flt["$or"] = [
             {"name": {"$regex": re.escape(q), "$options": "i"}},
             {"prompt": {"$regex": re.escape(q), "$options": "i"}},
             {"subcategory": {"$regex": re.escape(q), "$options": "i"}},
         ]
     limit = max(1, min(limit, 100))
+    skip = max(0, skip)
     total = db.prompts_library.count_documents(flt)
     cur = db.prompts_library.find(flt, {"_id": 0, "old_preview": 0, "text_hash": 0}).sort("name", 1).skip(skip).limit(limit)
     return {"total": total, "items": list(cur)}
@@ -591,7 +726,12 @@ def demo_available(request: Request, response: Response) -> dict[str, Any]:
 
 @app.post("/api/demo/reset")
 def demo_reset(request: Request, response: Response) -> dict[str, Any]:
-    """ВРЕМЕННО: сброс лимитов демо для текущего браузера и IP."""
+    """Сброс лимитов демо — только админ/локальная сеть (dev-кнопка в демо).
+
+    Раньше эндпоинт был открыт всем и обнулял лимиты любому желающему.
+    """
+    if not is_privileged(request):
+        raise HTTPException(status_code=403, detail="Сброс лимитов доступен только администратору")
     subject = demo_subject(request, response)
     removed = db.demo_events.delete_many({
         "$or": [{"cookie_id": subject["cookie_id"]}, {"ip": subject["ip"]}],
@@ -600,10 +740,33 @@ def demo_reset(request: Request, response: Response) -> dict[str, Any]:
 
 
 @app.get("/api/demo/{job_id}")
-def demo_status(job_id: str) -> dict[str, Any]:
+def demo_status(job_id: str, request: Request) -> dict[str, Any]:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,64}", job_id):
+        raise HTTPException(status_code=404, detail="job not found")
     job = db.jobs.find_one({"job_id": job_id}, {"_id": 0})
     if not job:
         raise HTTPException(status_code=404, detail="job not found")
+    # IDOR: задача доступна только своему браузеру/аккаунту (или админу).
+    # Старые задания без cookie_id пропускаем — иначе сломается поллинг уже запущенных демо.
+    if not is_privileged(request):
+        user = auth_mod.current_user(request)
+        owner_user = job.get("user_id") or ""
+        owner_cookie = job.get("cookie_id") or ""
+        same_user = bool(user and owner_user and owner_user == user["id"])
+        if owner_user:
+            # задача аккаунта — только сам аккаунт (или админ)
+            if not same_user:
+                raise HTTPException(status_code=404, detail="job not found")
+        elif owner_cookie:
+            uid = _verify(request.cookies.get("vdid"))
+            same_cookie = bool(uid and uid == owner_cookie)
+            ua = request.headers.get("user-agent", "")
+            lang = request.headers.get("accept-language", "")
+            platform = request.headers.get("sec-ch-ua-platform", "")
+            fp = hashlib.sha1(f"{ua}|{lang}|{platform}".encode()).hexdigest()[:16]
+            same_fp = bool(job.get("fp") and fp == job.get("fp"))
+            if not (same_cookie or same_fp):
+                raise HTTPException(status_code=404, detail="job not found")
 
     elapsed = (now() - job["created_at"]).total_seconds()
     done = job.get("status") in ("done", "failed")
@@ -633,12 +796,12 @@ def demo_status(job_id: str) -> dict[str, Any]:
 
 # ------------------------------- ПРОМПТЫ -----------------------------------
 class RenderRequest(BaseModel):
-    code: str = "card_main"
+    code: str = Field(default="card_main", max_length=60)
     product: str = Field(min_length=1, max_length=200)
-    description: str = ""
-    benefits: list[str] = []
-    audience: str = ""
-    marketplace: str = "Wildberries / Ozon"
+    description: str = Field(default="", max_length=2000)
+    benefits: list[Annotated[str, Field(max_length=200)]] = Field(default_factory=list, max_length=20)
+    audience: str = Field(default="", max_length=400)
+    marketplace: str = Field(default="Wildberries / Ozon", max_length=80)
 
 
 def render_template(template: str, req: RenderRequest) -> str:
@@ -660,14 +823,17 @@ def render_template(template: str, req: RenderRequest) -> str:
 
 
 @app.get("/api/prompts")
-def prompts_list(full: int = 1) -> dict[str, Any]:
+def prompts_list(full: int = 1, x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    """Шаблоны промптов — внутренний контент (IP проекта), отдаём только админу."""
+    admin_guard(x_admin_token)
     projection = {"_id": 0} if full else {"_id": 0, "code": 1, "order": 1, "kind": 1, "title": 1}
     items = list(db.prompts.find({}, projection).sort("order", ASCENDING))
     return {"items": items, "count": len(items)}
 
 
 @app.get("/api/prompts/{code}")
-def prompt_one(code: str) -> dict[str, Any]:
+def prompt_one(code: str, x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
     doc = db.prompts.find_one({"code": code}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="prompt not found")
@@ -675,8 +841,15 @@ def prompt_one(code: str) -> dict[str, Any]:
 
 
 @app.put("/api/prompts/{code}")
-def prompt_update(code: str, payload: dict[str, Any]) -> dict[str, Any]:
-    allowed = {k: v for k, v in payload.items() if k in ("title", "template", "enabled")}
+def prompt_update(code: str, payload: dict[str, Any], x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    admin_guard(x_admin_token)
+    allowed: dict[str, Any] = {}
+    for key in ("title", "template"):
+        value = payload.get(key)
+        if isinstance(value, str):
+            allowed[key] = value[:20000]
+    if isinstance(payload.get("enabled"), bool):
+        allowed["enabled"] = payload["enabled"]
     if not allowed:
         raise HTTPException(status_code=400, detail="nothing to update")
     res = db.prompts.update_one({"code": code}, {"$set": allowed})
@@ -695,7 +868,10 @@ def prompt_render(req: RenderRequest) -> dict[str, Any]:
 
 
 @app.get("/api/leads")
-def leads(limit: int = 20) -> dict[str, Any]:
+def leads(x_admin_token: str | None = Header(default=None), limit: int = 20) -> dict[str, Any]:
+    """Заявки содержат контакты — только для админа (дубль /api/admin/leads)."""
+    admin_guard(x_admin_token)
+    limit = max(1, min(limit, 100))
     items = list(db.leads.find({}, {"_id": 0}).sort("created_at", -1).limit(limit))
     return {"items": items, "count": db.leads.count_documents({})}
 
@@ -703,8 +879,11 @@ def leads(limit: int = 20) -> dict[str, Any]:
 
 # -------------------------------- СТИЛИ ------------------------------------
 @app.get("/api/styles")
-def styles() -> dict[str, Any]:
-    docs = list(db.styles.find({}, {"_id": 0}).sort("order", ASCENDING))
+def styles(response: Response, full: int = 0) -> dict[str, Any]:
+    """Каталог стилей. По умолчанию без длинных prompt (48 стилей × ~1 КБ) — фронту они не нужны.
+    Полный набор для админки: /api/styles?full=1."""
+    projection = {"_id": 0} if full else {"_id": 0, "prompt": 0}
+    docs = list(db.styles.find({}, projection).sort("order", ASCENDING))
     groups: list[dict[str, Any]] = []
     index: dict[str, dict[str, Any]] = {}
     for d in docs:
@@ -713,19 +892,24 @@ def styles() -> dict[str, Any]:
             g = {"code": d["group"], "name": d["group_name"], "styles": []}
             index[d["group"]] = g
             groups.append(g)
-        g["styles"].append({
+        item = {
             "code": d["code"], "name": d["name"], "group": d["group"],
-            "prompt": d.get("prompt", ""), "preview": d.get("preview", ""),
-        })
+            "preview": d.get("preview", ""),
+        }
+        if full:
+            item["prompt"] = d.get("prompt", "")
+        g["styles"].append(item)
+    response.headers["cache-control"] = "public, max-age=300"
     return {"items": groups, "count": len(docs)}
 
 
 # -------------------------------- АДМИНКА ----------------------------------
-ADMIN_TOKEN = os.getenv("VITRINA_ADMIN_TOKEN", "vitrina-admin")
-
 
 def admin_guard(token: str | None) -> None:
-    if not token or token != ADMIN_TOKEN:
+    """Токен из env (start.sh читает ~/.local/state/wg/admin.token) или из файла.
+    Дефолтного «vitrina-admin» больше нет — при отсутствии токена админка закрыта."""
+    expected = _admin_token()
+    if not expected or not token or not hmac.compare_digest(token, expected):
         raise HTTPException(status_code=401, detail="bad admin token")
 
 
@@ -738,6 +922,7 @@ def admin_session(x_admin_token: str | None = Header(default=None)) -> dict[str,
 @app.get("/api/admin/leads")
 def admin_leads(x_admin_token: str | None = Header(default=None), limit: int = 100) -> dict[str, Any]:
     admin_guard(x_admin_token)
+    limit = max(1, min(limit, 500))
     items = list(db.leads.find({}, {"_id": 0}).sort("created_at", -1).limit(limit))
     return {"items": items, "count": db.leads.count_documents({})}
 
@@ -745,7 +930,9 @@ def admin_leads(x_admin_token: str | None = Header(default=None), limit: int = 1
 @app.get("/api/admin/jobs")
 def admin_jobs(x_admin_token: str | None = Header(default=None), limit: int = 100) -> dict[str, Any]:
     admin_guard(x_admin_token)
-    items = list(db.jobs.find({}, {"_id": 0}).sort("created_at", -1).limit(limit))
+    limit = max(1, min(limit, 500))
+    # cookie_id/fp — служебные идентификаторы браузера, админке не нужны
+    items = list(db.jobs.find({}, {"_id": 0, "cookie_id": 0, "fp": 0}).sort("created_at", -1).limit(limit))
     return {"items": items, "count": db.jobs.count_documents({})}
 
 
@@ -759,7 +946,14 @@ def admin_styles(x_admin_token: str | None = Header(default=None)) -> dict[str, 
 @app.put("/api/admin/styles/{code}")
 def admin_style_update(code: str, payload: dict[str, Any], x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
     admin_guard(x_admin_token)
-    allowed = {k: v for k, v in payload.items() if k in ("name", "group_name", "desc", "prompt", "preview", "order")}
+    allowed: dict[str, Any] = {}
+    for key in ("name", "group_name", "desc", "prompt", "preview"):
+        value = payload.get(key)
+        if isinstance(value, str):
+            allowed[key] = value[:20000]
+    order = payload.get("order")
+    if isinstance(order, int) and not isinstance(order, bool):
+        allowed["order"] = order
     if not allowed:
         raise HTTPException(status_code=400, detail="nothing to update")
     res = db.styles.update_one({"code": code}, {"$set": allowed})
@@ -790,6 +984,8 @@ def admin_content_put(key: str, payload: dict[str, Any], x_admin_token: str | No
     items = payload.get("items")
     if not isinstance(items, list) or not items:
         raise HTTPException(status_code=400, detail="items must be a non-empty list")
+    if len(items) > 500 or not all(isinstance(it, dict) for it in items):
+        raise HTTPException(status_code=400, detail="items must be a list of objects (max 500)")
     db[col].delete_many({})
     db[col].insert_many([{k: v for k, v in it.items() if k != "_id"} for it in items])
     return {"ok": True, "count": len(items)}
@@ -923,6 +1119,14 @@ ANALYZE_LIMIT_PER_HOUR = 60
 
 @app.post("/api/demo/analyze")
 def demo_analyze(req: AnalyzeRequest, request: Request, response: Response) -> dict[str, Any]:
+    # сначала проверяем файл: битые/чужие типы не должны тратить лимит и деньги провайдера
+    try:
+        decode_image_b64(req.image_b64)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Фото не распознано — нужен JPEG, PNG или WEBP до 10 МБ",
+        ) from exc
     subject = check_demo_limit(request, response, "analyze")
     record_demo_event(subject, "analyze", cost=0.01)
     hour_ago = datetime.fromtimestamp(now().timestamp() - 3600, timezone.utc)

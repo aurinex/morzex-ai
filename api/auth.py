@@ -38,6 +38,17 @@ APP_BASE_URL = os.getenv("APP_BASE_URL", "https://morzex.online").rstrip("/")
 VERIFY_TTL = 24 * 3600
 
 
+def _log_private(path: str, line: str) -> None:
+    """Логи с письмами/ссылками — только владельцу процесса (0600)."""
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a") as fh:
+            fh.write(line)
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
 def send_email(to: str, subject: str, text: str) -> bool:
     """SMTP из env (Яндекс 360 / любой). Без настроек — пишем письмо в лог."""
     host = os.getenv("SMTP_HOST", "")
@@ -45,8 +56,7 @@ def send_email(to: str, subject: str, text: str) -> bool:
     password = os.getenv("SMTP_PASS", "")
     sender = os.getenv("SMTP_FROM", user or "no-reply@morzex.online")
     if not host or not user or not password:
-        with open("/tmp/vitrina-email.log", "a") as fh:
-            fh.write(f"{now().isoformat()} TO={to} SUBJECT={subject}\n{text}\n---\n")
+        _log_private("/tmp/vitrina-email.log", f"{now().isoformat()} TO={to} SUBJECT={subject}\n{text}\n---\n")
         return False
     msg = EmailMessage()
     msg["From"] = formataddr(("morzex", sender))
@@ -66,8 +76,7 @@ def send_email(to: str, subject: str, text: str) -> bool:
                 smtp.send_message(msg)
         return True
     except Exception as exc:  # noqa: BLE001
-        with open("/tmp/vitrina-email.log", "a") as fh:
-            fh.write(f"{now().isoformat()} SEND_FAIL {type(exc).__name__}: {exc} TO={to}\n")
+        _log_private("/tmp/vitrina-email.log", f"{now().isoformat()} SEND_FAIL {type(exc).__name__}: {exc} TO={to}\n")
         return False
 
 
@@ -110,7 +119,8 @@ def client_ip(request: Request) -> str:
     if os.getenv("TRUST_PROXY") == "1":
         fwd = request.headers.get("x-forwarded-for", "")
         if fwd:
-            return fwd.split(",")[0].strip()
+            # последний хоп дописал наш прокси; первый клиент может подделать
+            return fwd.split(",")[-1].strip()
     return request.client.host if request.client else "0.0.0.0"
 
 
@@ -196,6 +206,8 @@ def register(data: RegisterIn, request: Request, response: Response) -> dict[str
 def login(data: LoginIn, request: Request, response: Response) -> dict[str, Any]:
     rate_limit(request, "login", 12, 900)
     email = data.email.strip().lower()
+    # перебор по конкретному аккаунту с разных IP тоже режем
+    rate_limit(request, f"login:{hashlib.sha256(email.encode()).hexdigest()[:16]}", 10, 900)
     user = users.find_one({"email": email})
     if not user or not verify_password(data.password, user.get("password", "")):
         raise HTTPException(status_code=401, detail="Неверный email или пароль")
@@ -232,6 +244,7 @@ class TelegramIn(BaseModel):
 
 @router.post("/telegram")
 def telegram_login(data: TelegramIn, request: Request, response: Response) -> dict[str, Any]:
+    rate_limit(request, "telegram", 20, 3600)
     bot_token = os.getenv("TELEGRAM_LOGIN_BOT_TOKEN", "")
     if not bot_token:
         raise HTTPException(status_code=503, detail="Вход через Telegram пока не настроен")
