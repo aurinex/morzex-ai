@@ -18,9 +18,12 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import subprocess
 import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Literal
@@ -140,6 +143,8 @@ class DemoRequest(BaseModel):
     product: str = Field(min_length=1, max_length=800)
     category: str = Field(default="other", max_length=60)
     style: str = Field(default="", max_length=40)
+    description: str = Field(default="", max_length=1200)
+    attributes: list[str] = Field(default_factory=list)
     image_b64: str | None = Field(default=None, max_length=14_000_000)
 
 
@@ -150,6 +155,22 @@ DEMO_MAX_RUNNING = 3
 
 
 def demo_prompt(req: DemoRequest) -> str:
+    cat_doc = db.categories.find_one({"code": req.category}) if req.category else None
+    attrs = "; ".join([a for a in req.attributes if a.strip()])[:400]
+    if cat_doc:
+        head = (
+            f"Создай профессиональную продающую карточку товара для Wildberries/Ozon.\n"
+            f"Товар: {req.product}. Категория: {cat_doc['name']} ({cat_doc['desc']}).\n"
+            f"Описание товара: {req.description or 'определи по названию и фото'}.\n"
+            f"Подтверждённые характеристики: {attrs or 'определи по фото, без выдуманных цифр'}.\n"
+            "Обязательно покажи 3-5 характеристик на плашках с иконками (материал, цвет, размер, особенность). "
+            "Товар — главный объект, форма и цвет без изменений. Текст только на русском, без выдуманных гарантий. "
+            "Вертикальный кадр 3:4.5, безопасные поля 40 px."
+        )
+        style_doc = db.styles.find_one({"code": req.style}) if req.style else None
+        tail = f"\nСтиль съёмки: {style_doc['name']} — {style_doc['desc']}." if style_doc else ""
+        return (head + tail)[:3900]
+
     style_doc = db.styles.find_one({"code": req.style}) if req.style else None
     if style_doc:
         base = (style_doc.get("prompt") or "").strip()
@@ -206,12 +227,12 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
     try:
         for attempt in range(attempts):
             if ref_path and ref_path.exists():
-                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer ***",
+                cmd = ["curl", "-s", "-m", "75", "-H", f"Authorization: Bearer {key}",
                        "-F", "model=gpt-image-2.6-flare", "-F", f"image=@{ref_path}",
                        "-F", f"prompt={prompt}", "-F", "size=1024x1536",
                        "https://api.marketllmapi.ru/v1/images/edits"]
             else:
-                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer ***",
+                cmd = ["curl", "-s", "-m", "110", "-H", f"Authorization: Bearer {key}",
                        "-H", "Content-Type: application/json", "-d", payload,
                        "https://api.marketllmapi.ru/v1/images/generations"]
             proc = subprocess.run(cmd, capture_output=True)
@@ -524,6 +545,129 @@ def admin_prompt_preview(code: str, x_admin_token: str | None = Header(default=N
     threading.Thread(target=run, daemon=True).start()
     return {"ok": True, "started": code}
 
+
+
+# ------------------------------ КАТЕГОРИИ ----------------------------------
+@app.get("/api/categories")
+def categories_list() -> dict[str, Any]:
+    docs = list(db.categories.find({}, {"_id": 0}).sort("order", ASCENDING))
+    groups: list[dict[str, Any]] = []
+    index: dict[str, dict[str, Any]] = {}
+    for d in docs:
+        g = index.get(d["group"])
+        if not g:
+            g = {"code": d["group"], "name": d["group_name"], "items": []}
+            index[d["group"]] = g
+            groups.append(g)
+        g["items"].append({
+            "code": d["code"], "name": d["name"], "desc": d["desc"],
+            "attributes": d.get("attributes", []), "questions": d.get("questions", []),
+        })
+    return {"items": groups, "count": len(docs)}
+
+
+# --------------------------- АНАЛИЗ ФОТО -----------------------------------
+class AnalyzeRequest(BaseModel):
+    image_b64: str = Field(min_length=100, max_length=14_000_000)
+
+
+def _as_list(value: Any) -> list[str]:
+    """Модель иногда возвращает строку вместо списка — нормализуем."""
+    if isinstance(value, str):
+        items = [value]
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = []
+    return [str(i).strip()[:60] for i in items if str(i).strip()][:6]
+
+
+def _vision_describe(image_b64: str) -> dict[str, Any]:
+    """Отправляет фото в текстовую модель (она мультимодальная) и парсит JSON."""
+    doc = db.prompts.find_one({"code": "image_analyze"}) or {}
+    template = doc.get("template", "")
+    cats = list(db.categories.find({}, {"_id": 0, "code": 1, "name": 1}).sort("order", ASCENDING))
+    cat_lines = "\n".join(f"{c['code']} — {c['name']}" for c in cats)
+    prompt = template.replace("{categories}", cat_lines) or (
+        "Опиши товар на фото и верни JSON {title, description, category, attributes}. "
+        f"Категории: {cat_lines}"
+    )
+    key = DEMO_KEY_FILE.read_text().strip() if DEMO_KEY_FILE.exists() else os.getenv("MARKETLLM_KEY", "")
+    body = {
+        "model": "deepseek-v4.1-flash",
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": image_b64 if image_b64.startswith("data:") else f"data:image/jpeg;base64,{image_b64}"}},
+            ],
+        }],
+        "max_tokens": 1600,
+        "temperature": 0.2,
+    }
+    req = urllib.request.Request(
+        "https://api.marketllmapi.ru/v1/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=90) as resp:
+        data = json.loads(resp.read().decode())
+    content = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
+    text = content.strip()
+    if "```" in text:
+        text = text.split("```")[1]
+        if text.startswith("json"):
+            text = text[4:]
+    parsed: dict[str, Any] = {}
+    start, end = text.find("{"), text.rfind("}")
+    if start != -1 and end > start:
+        raw = text[start:end + 1]
+        for attempt in (raw, raw + ('"}]}' if not raw.rstrip().endswith("}") else "")):
+            try:
+                parsed = json.loads(attempt)
+                break
+            except Exception:
+                continue
+    if not parsed:
+        # мягкий разбор обрезанного ответа
+        def grab(field: str) -> str:
+            m = re.search(rf'"{field}"\s*:\s*"(.*?)(?<!\\)"', text, re.S)
+            return m.group(1).strip() if m else ""
+        parsed = {
+            "title": grab("title"),
+            "description": grab("description"),
+            "category": grab("category"),
+            "attributes": [a.strip() for a in re.findall(r'"([^"]{3,60})"', text.split('"attributes"')[-1])][:6] if '"attributes"' in text else [],
+        }
+    if not parsed:
+        raise ValueError("модель не вернула JSON")
+    codes = {c["code"] for c in cats}
+    cat = str(parsed.get("category", "")).strip()
+    if cat not in codes:
+        cat = "other"
+    return {
+        "title": str(parsed.get("title", ""))[:80],
+        "description": str(parsed.get("description", ""))[:800],
+        "category": cat,
+        "attributes": _as_list(parsed.get("attributes")),
+    }
+
+
+ANALYZE_LIMIT_PER_HOUR = 60
+
+
+@app.post("/api/demo/analyze")
+def demo_analyze(req: AnalyzeRequest) -> dict[str, Any]:
+    hour_ago = datetime.fromtimestamp(now().timestamp() - 3600, timezone.utc)
+    if db.analysis.count_documents({"created_at": {"$gte": hour_ago}}) >= ANALYZE_LIMIT_PER_HOUR:
+        raise HTTPException(status_code=429, detail="Слишком много анализов за час — попробуйте позже")
+    db.analysis.insert_one({"created_at": now(), "len": len(req.image_b64)})
+    try:
+        return {"ok": True, **_vision_describe(req.image_b64)}
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Модель ответила {exc.code}") from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=f"Не удалось разобрать фото: {type(exc).__name__}") from exc
 
 # --- картинки: всегда из public/img, чтобы свежие генерации были доступны сразу ---
 PUBLIC_IMG = Path(__file__).resolve().parent.parent / "public" / "img"

@@ -1,37 +1,235 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { IconBolt, IconDownload, IconPlayerPlay, IconRefresh, IconUpload } from "@tabler/icons-react";
-import { api, type DemoStatus, type StyleGroup } from "@/lib/api";
-
-const CATEGORIES = [
-  ["auto", "Категория: авто"],
-  ["shoes", "Обувь"],
-  ["clothes", "Одежда"],
-  ["bags", "Сумки и аксессуары"],
-  ["furniture", "Мебель"],
-  ["cosmetics", "Косметика"],
-  ["home", "Дом и кухня"],
-  ["other", "Другое"],
-];
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCheck,
+  IconDownload,
+  IconLoader2,
+  IconPhoto,
+  IconPhotoUp,
+  IconPlus,
+  IconRefresh,
+  IconSparkles,
+  IconX,
+} from "@tabler/icons-react";
+import {
+  api,
+  type CategoryGroup,
+  type CategoryItem,
+  type DemoStatus,
+  type StyleGroup,
+} from "@/lib/api";
 
 const USED_KEY = "vitrina-demo-used";
+const STEPS = ["Загрузка", "Форма", "Вопросы", "Результат"] as const;
+
+type Choice = "yes" | "no" | "custom";
+type Answer = { choice: Choice | ""; text: string };
+
+/* Сжимаем фото до 1024 px по длинной стороне — чтобы не гонять мегабайты. */
+function compressImage(dataUrl: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.86));
+    };
+    img.onerror = () => reject(new Error("bad image"));
+    img.src = dataUrl;
+  });
+}
+
+/* Чип характеристики: клик — редактировать, × — удалить. */
+function AttrChip({ value, onCommit, onRemove }: { value: string; onCommit: (v: string) => void; onRemove: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const commit = () => {
+    const v = draft.trim();
+    if (v) onCommit(v);
+    else onRemove();
+    setEditing(false);
+  };
+  if (editing) {
+    return (
+      <input
+        autoFocus
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") { e.preventDefault(); commit(); }
+          if (e.key === "Escape") { setDraft(value); setEditing(false); }
+        }}
+        className="min-w-0 rounded-full border-2 border-accent bg-surface px-2.5 py-1 font-mono text-[0.72rem] font-bold text-fg focus:outline-none"
+        style={{ width: `${Math.max(draft.length, 6) + 2}ch` }}
+      />
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-surface-2 py-1 pl-2.5 pr-1 font-mono text-[0.72rem] font-bold text-fg shadow-[2px_2px_0_var(--ink)]">
+      <button type="button" onClick={() => { setDraft(value); setEditing(true); }} className="max-w-[15rem] truncate text-left" title="Изменить">
+        {value}
+      </button>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Удалить характеристику: ${value}`}
+        className="grid size-5 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-danger hover:text-white"
+      >
+        <IconX size={12} stroke={2.6} />
+      </button>
+    </span>
+  );
+}
+
+function Seg({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`inline-flex min-h-[40px] items-center rounded-full border-2 border-ink px-3.5 py-1.5 text-[0.8rem] font-bold transition-transform ${
+        active
+          ? "bg-accent text-white shadow-[2px_2px_0_var(--ink)]"
+          : "bg-surface text-fg-muted hover:-translate-y-0.5 hover:text-fg"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function Demo() {
-  const [product, setProduct] = useState("");
-  const [photo, setPhoto] = useState<string>("");
+  const [step, setStep] = useState(1);
+  const [photo, setPhoto] = useState("");
   const [photoName, setPhotoName] = useState("");
-  const [used, setUsed] = useState<boolean>(() => localStorage.getItem(USED_KEY) === "1");
-  const [category, setCategory] = useState("auto");
+  const [dragOver, setDragOver] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeErr, setAnalyzeErr] = useState("");
+
+  const [groups, setGroups] = useState<CategoryGroup[]>([]);
+  const [styles, setStyles] = useState<StyleGroup[]>([]);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("");
   const [style, setStyle] = useState("");
-  const [groups, setGroups] = useState<StyleGroup[]>([]);
+  const [attrs, setAttrs] = useState<string[]>([]);
+  const [attrInput, setAttrInput] = useState("");
+
+  const [answers, setAnswers] = useState<Answer[]>([]);
+
   const [job, setJob] = useState<DemoStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const timer = useRef<number | null>(null);
+  // Лимит «одно демо на браузер»: читаем флаг при монтировании.
+  // В рамках текущей сессии повторная генерация разрешена.
+  const [exhausted] = useState(() => localStorage.getItem(USED_KEY) === "1");
 
   useEffect(() => {
-    api.styles().then((r) => setGroups(r.items)).catch(() => {});
+    api.categories().then((r) => setGroups(r.items)).catch(() => setGroups([]));
+    api.styles().then((r) => setStyles(r.items)).catch(() => setStyles([]));
     return () => { if (timer.current) window.clearInterval(timer.current); };
   }, []);
+
+  const catItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const selectedCat = useMemo<CategoryItem | undefined>(
+    () => catItems.find((c) => c.code === category),
+    [catItems, category],
+  );
+  const questions = selectedCat?.questions ?? [];
+
+  const resetToStart = () => {
+    setStep(1);
+    setPhoto(""); setPhotoName(""); setAnalyzing(false); setAnalyzeErr("");
+    setTitle(""); setDescription(""); setCategory(""); setStyle("");
+    setAttrs([]); setAttrInput(""); setAnswers([]);
+    setJob(null); setBusy(false);
+    if (timer.current) { window.clearInterval(timer.current); timer.current = null; }
+  };
+
+  const runAnalyze = async (img: string) => {
+    setAnalyzing(true); setAnalyzeErr("");
+    try {
+      const r = await api.analyze(img);
+      if (r.title) setTitle(r.title);
+      if (r.description) setDescription(r.description);
+      if (r.category) setCategory(r.category);
+      if (r.attributes?.length) setAttrs(r.attributes);
+    } catch (e) {
+      setAnalyzeErr(e instanceof Error ? e.message : "Не удалось разобрать фото");
+      toast.error("Анализ фото не удался — заполните поля вручную");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const onFile = async (file?: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast.error("Нужна картинка"); return; }
+    if (file.size > 12 * 1024 * 1024) { toast.error("Файл больше 12 МБ — сожмите фото"); return; }
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result));
+        fr.onerror = () => reject(new Error("read"));
+        fr.readAsDataURL(file);
+      });
+      const small = await compressImage(dataUrl);
+      setPhoto(small);
+      setPhotoName(file.name);
+      setStep(2);
+      void runAnalyze(small);
+    } catch {
+      toast.error("Не удалось прочитать фото");
+    }
+  };
+
+  const goByDescription = () => {
+    setPhoto(""); setPhotoName(""); setAnalyzeErr(""); setAnalyzing(false);
+    setStep(2);
+  };
+
+  const addAttr = () => {
+    const v = attrInput.trim();
+    if (!v) return;
+    if (!attrs.includes(v)) setAttrs((a) => [...a, v]);
+    setAttrInput("");
+  };
+
+  const toQuestions = () => {
+    if (title.trim().length < 2) { toast.error("Укажите название товара"); return; }
+    if (!category) { toast.error("Выберите категорию"); return; }
+    setAnswers((prev) =>
+      prev.length === questions.length
+        ? prev
+        : questions.map(() => ({ choice: "", text: "" } as Answer)),
+    );
+    setStep(3);
+  };
+
+  const setChoice = (i: number, choice: Choice) =>
+    setAnswers((prev) => prev.map((a, idx) => (idx === i ? { ...a, choice } : a)));
+  const setCustom = (i: number, text: string) =>
+    setAnswers((prev) => prev.map((a, idx) => (idx === i ? { ...a, text } : a)));
+
+  const buildAttributes = (): string[] => {
+    const out = [...attrs];
+    questions.forEach((q, i) => {
+      const a = answers[i];
+      if (!a || !a.choice) return;
+      const base = q.replace(/\s*\?+\s*$/, "").trim();
+      if (a.choice === "yes") out.push(base);
+      else if (a.choice === "no") out.push(`не ${base.charAt(0).toLowerCase()}${base.slice(1)}`);
+      else if (a.choice === "custom" && a.text.trim()) out.push(a.text.trim());
+    });
+    return Array.from(new Set(out.map((s) => s.trim()).filter(Boolean)));
+  };
 
   const poll = (id: string) => {
     if (timer.current) window.clearInterval(timer.current);
@@ -52,39 +250,19 @@ export function Demo() {
     }, 1500);
   };
 
-  const pickPhoto = async (file?: File | null) => {
-    if (!file) { setPhoto(""); setPhotoName(""); return; }
-    if (!file.type.startsWith("image/")) return toast.error("Нужна картинка");
-    const dataUrl = await new Promise<string>((resolve) => {
-      const fr = new FileReader();
-      fr.onload = () => resolve(String(fr.result));
-      fr.readAsDataURL(file);
-    });
-    // сжимаем до 1024 px по длинной стороне, чтобы не гонять 5 МБ
-    const img = await new Promise<HTMLImageElement>((resolve) => {
-      const im = new Image();
-      im.onload = () => resolve(im);
-      im.src = dataUrl;
-    });
-    const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-    setPhoto(canvas.toDataURL("image/jpeg", 0.88));
-    setPhotoName(file.name);
-  };
-
-  const start = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (used) return;
-    if (product.trim().length < 2) return toast.error(photo ? "Опишите товар" : "Напишите название товара");
-    setBusy(true);
-    setJob(null);
+  const generate = async () => {
+    setBusy(true); setJob(null); setStep(4);
     try {
-      const r = await api.demo({ product: product.trim(), category, style, image_b64: photo || undefined });
+      const r = await api.demo({
+        product: title.trim(),
+        category,
+        style,
+        description: description.trim(),
+        attributes: buildAttributes(),
+        image_b64: photo || undefined,
+      });
+      // Флаг ставим сразу: перезагрузка заблокирует новую сессию.
       localStorage.setItem(USED_KEY, "1");
-      setUsed(true);
       poll(r.job_id);
     } catch (err) {
       setBusy(false);
@@ -95,117 +273,370 @@ export function Demo() {
   const failed = job?.status === "failed";
   const pct = Math.round((job?.progress ?? 0) * 100);
 
-  return (
-    <section id="demo" className="border-y border-border bg-bg-deep" style={{ paddingBlock: "var(--section-y)" }}>
-      <div className="container-x grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-14">
-        <div>
-          <span className="sticker">демо</span>
-          <h2 className="display-md mt-3 text-fg">Проверьте прямо здесь</h2>
+  /* ---------------------------- шаги ---------------------------- */
 
-          <ul className="mt-6 flex flex-wrap gap-2">
+  const stepOne = (
+    <div className="mt-6">
+      <label
+        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => { e.preventDefault(); setDragOver(false); void onFile(e.dataTransfer.files?.[0]); }}
+        className={`flex min-h-[14rem] cursor-pointer flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed px-6 py-10 text-center transition-colors ${
+          dragOver ? "border-accent bg-accent-soft" : "border-border-strong bg-surface-2 hover:border-accent-line"
+        }`}
+      >
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => { void onFile(e.target.files?.[0]); e.currentTarget.value = ""; }}
+        />
+        <span className="grid size-14 place-items-center rounded-full border-2 border-ink bg-accent text-white shadow-[3px_3px_0_var(--ink)]">
+          <IconPhotoUp size={26} stroke={1.8} />
+        </span>
+        <p className="text-[0.95rem] font-extrabold text-fg">Перетащите фото товара или нажмите</p>
+        <p className="font-mono text-[0.66rem] uppercase tracking-[0.12em] text-fg-subtle">JPG · PNG · до 12 МБ</p>
+      </label>
+      <div className="mt-4 flex justify-center">
+        <button type="button" onClick={goByDescription} className="btn btn-ghost btn-sm">
+          Создать по описанию
+        </button>
+      </div>
+    </div>
+  );
+
+  const stepTwo = (
+    <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start">
+      {/* превью фото */}
+      <div className="mx-auto w-full max-w-[22rem] lg:mx-0">
+        <div className="overflow-hidden rounded-md border-2 border-ink bg-surface-2 shadow-[4px_4px_0_var(--ink)]">
+          <div className="aspect-[4/3] w-full lg:aspect-[3/4]">
+            {photo ? (
+              <img src={photo} alt={photoName ? `Фото: ${photoName}` : "Фото товара"} className="h-full w-full object-cover" />
+            ) : (
+              <div className="grid h-full place-items-center gap-2 px-4 text-center text-fg-subtle">
+                <IconPhoto size={30} stroke={1.5} />
+                <span className="text-[0.72rem] leading-tight">Без фото — соберём по описанию</span>
+              </div>
+            )}
+          </div>
+          {photo && (
+            <div className="flex items-center justify-between gap-2 border-t-2 border-ink bg-surface px-3 py-2">
+              <p className="min-w-0 flex-1 truncate text-[0.72rem] text-fg-muted">{photoName || "photo.jpg"}</p>
+              <button type="button" onClick={() => { setPhoto(""); setPhotoName(""); }} className="shrink-0 text-[0.72rem] font-bold text-fg-subtle hover:text-fg">
+                Заменить
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* поля */}
+      <div className="space-y-4">
+        {analyzing && (
+          <div className="flex items-center gap-2 rounded-sm border-2 border-accent-line bg-accent-soft px-3 py-2.5 text-[0.82rem] font-bold text-accent-text">
+            <IconLoader2 size={18} className="animate-spin" /> Смотрим фото… определяем товар и категорию
+          </div>
+        )}
+        {!analyzing && analyzeErr && (
+          <div className="rounded-sm border-2 border-danger/60 bg-danger/10 px-3 py-2.5 text-[0.8rem] text-danger">
+            Не удалось разобрать фото — заполните поля вручную. {analyzeErr}
+          </div>
+        )}
+
+        {analyzing ? (
+          <div className="space-y-3" aria-hidden>
+            <div className="skeleton h-9 w-1/3" />
+            <div className="skeleton h-11" />
+            <div className="skeleton h-24" />
+            <div className="skeleton h-11 w-2/3" />
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="field-label" htmlFor="demo-category">Категория</label>
+                <select
+                  id="demo-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="field"
+                >
+                  <option value="">Выберите категорию</option>
+                  <option value="other">Другое / не нашёл</option>
+                  {groups.map((g) => (
+                    <optgroup key={g.code} label={g.name}>
+                      {g.items.map((it) => (
+                        <option key={it.code} value={it.code}>{it.name}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="demo-style">Стиль съёмки</label>
+                <select
+                  id="demo-style"
+                  value={style}
+                  onChange={(e) => setStyle(e.target.value)}
+                  className="field"
+                >
+                  <option value="">Без стиля — авто</option>
+                  {styles.map((g) => (
+                    <optgroup key={g.code} label={g.name}>
+                      {g.styles.map((s) => (
+                        <option key={s.code} value={s.code}>{s.name}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="field-label" htmlFor="demo-title">Название товара</label>
+              <input
+                id="demo-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Например: Кроссовки белые кожаные"
+                className="field"
+              />
+            </div>
+
+            <div>
+              <label className="field-label" htmlFor="demo-desc">Описание</label>
+              <textarea
+                id="demo-desc"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+                placeholder="Материал, цвет, особенности — что важно показать на карточке"
+                className="field resize-y"
+              />
+            </div>
+
+            <div>
+              <span className="field-label">Характеристики</span>
+              <div className="flex flex-wrap gap-2">
+                {attrs.map((a, i) => (
+                  <AttrChip
+                    key={`${a}-${i}`}
+                    value={a}
+                    onCommit={(v) => setAttrs((prev) => prev.map((x, idx) => (idx === i ? v : x)))}
+                    onRemove={() => setAttrs((prev) => prev.filter((_, idx) => idx !== i))}
+                  />
+                ))}
+                {attrs.length === 0 && <span className="text-[0.76rem] text-fg-subtle">Добавьте 2–3 характеристики — так точнее</span>}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <input
+                  value={attrInput}
+                  onChange={(e) => setAttrInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addAttr(); } }}
+                  placeholder="Своя характеристика"
+                  className="field !py-2 text-[0.82rem]"
+                />
+                <button type="button" onClick={addAttr} className="btn btn-ghost btn-sm shrink-0">
+                  <IconPlus size={15} /> Добавить
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
+  const stepThree = (
+    <div className="mt-6">
+      <p className="text-[0.9rem] text-fg-muted">
+        {selectedCat ? `Пара уточнений по категории «${selectedCat.name}» — чтобы карточка была точнее.` : "Пара уточнений — чтобы карточка была точнее."}
+      </p>
+
+      {questions.length === 0 ? (
+        <div className="mt-4 rounded-sm border-2 border-ink bg-surface-2 px-4 py-6 text-center text-[0.85rem] text-fg-muted">
+          Для этой категории уточняющих вопросов нет — можно генерировать карточку.
+        </div>
+      ) : (
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {questions.map((q, i) => {
+            const a = answers[i];
+            return (
+              <li key={q} className="rounded-md border-2 border-ink bg-surface-2 p-3 shadow-[3px_3px_0_var(--ink)] sm:p-4">
+                <p className="text-[0.9rem] font-extrabold text-fg">{q}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Seg active={a?.choice === "yes"} onClick={() => setChoice(i, "yes")}>Да</Seg>
+                  <Seg active={a?.choice === "no"} onClick={() => setChoice(i, "no")}>Нет</Seg>
+                  <Seg active={a?.choice === "custom"} onClick={() => setChoice(i, "custom")}>Свой ответ</Seg>
+                </div>
+                {a?.choice === "custom" && (
+                  <input
+                    autoFocus
+                    value={a.text}
+                    onChange={(e) => setCustom(i, e.target.value)}
+                    placeholder="Ваш вариант"
+                    className="field mt-3"
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+
+  const stepFour = (
+    <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
+      <div className="mx-auto w-full max-w-[24rem] overflow-hidden rounded-md border-2 border-ink bg-bg-deep shadow-[4px_4px_0_var(--ink)] lg:mx-0">
+        <div className="grid aspect-[3/4.5] w-full place-items-center">
+          {job?.image ? (
+            <img src={job.image} alt={job.product || "Результат"} className="h-full w-full object-contain" />
+          ) : (
+            <div className="grid place-items-center gap-3 px-6 text-center">
+              <IconLoader2 size={28} className={`text-accent ${failed ? "hidden" : "animate-spin"}`} />
+              <p className="text-[0.82rem] text-fg-muted">
+                {failed ? "Генерация не удалась — запустите ещё раз" : "Собираем карточку — это около 40 секунд"}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <div>
+          <div className="flex items-center justify-between gap-3">
+            <span className={`text-[0.82rem] font-bold ${failed ? "text-danger" : "text-fg"}`}>
+              {job?.status === "done" ? "Готово" : failed ? "Провайдер не ответил" : job?.stage ?? (busy ? "Ставим в очередь…" : "Готовим…")}
+            </span>
+            <span className="font-mono text-[0.75rem] text-fg-subtle">{job ? `${pct}%` : ""}</span>
+          </div>
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full border-2 border-ink bg-surface-3">
+            <div
+              className={`h-full transition-all duration-700 ${failed ? "bg-danger" : "bg-accent"}`}
+              style={{ width: `${job ? Math.max(4, pct) : 4}%` }}
+            />
+          </div>
+        </div>
+
+        {job?.cached && (
+          <p className="rounded-sm border-2 border-ink bg-surface-2 px-3 py-2 text-[0.72rem] text-fg-subtle">
+            Провайдер не ответил — показан похожий результат из кэша
+          </p>
+        )}
+
+        {job?.image ? (
+          <div className="flex flex-wrap gap-2">
+            <a href={job.image} download className="btn btn-ghost btn-sm">
+              <IconDownload size={15} /> Скачать
+            </a>
+            <button type="button" onClick={resetToStart} className="btn btn-primary btn-sm">
+              <IconRefresh size={15} /> Сделать ещё
+            </button>
+            <a href="#cta" className="btn btn-lime btn-sm">Полный комплект</a>
+          </div>
+        ) : failed ? (
+          <button type="button" onClick={() => { if (title.trim() && category) void generate(); else resetToStart(); }} className="btn btn-ghost btn-sm w-full">
+            <IconRefresh size={15} /> Повторить
+          </button>
+        ) : (
+          <p className="font-mono text-[0.66rem] uppercase tracking-[0.12em] text-fg-subtle">
+            результат — ИИ · одна генерация на браузер
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+  const stepBody = step === 1 ? stepOne : step === 2 ? stepTwo : step === 3 ? stepThree : stepFour;
+
+  return (
+    <section id="demo" className="border-y border-border bg-bg-deep" style={{ paddingBlock: "clamp(2.75rem, 4.5vw, 4.5rem)" }}>
+      <div className="container-x">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="sticker">демо</span>
+            <span className="font-mono text-[0.66rem] uppercase tracking-[0.14em] text-fg-subtle">4 шага · ≈40 секунд</span>
+          </div>
+          <h2 className="display-md max-w-2xl text-fg">Соберите карточку из одного фото</h2>
+          <ul className="flex flex-wrap gap-2">
             {[
-              { icon: "без регистрации", cls: "border-none text-fg-muted" },
-              { icon: "без оплаты", cls: "border-none text-fg-muted" },
-              { icon: "≈40 секунд", cls: "bg-accent text-ink" },
+              { label: "без регистрации", cls: "border-none text-fg-muted" },
+              { label: "без оплаты", cls: "border-none text-fg-muted" },
+              { label: "≈40 секунд", cls: "bg-accent text-white border-ink" },
             ].map((b) => (
-              <li key={b.icon} className={`chip ${b.cls}`}>{b.icon}</li>
+              <li key={b.label} className={`chip ${b.cls}`}>{b.label}</li>
             ))}
           </ul>
-
-          <form onSubmit={start} className="mt-7 space-y-3">
-            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-              <input
-                value={product}
-                onChange={(e) => setProduct(e.target.value)}
-                placeholder={photo ? "Описание: белые кожаные кроссовки на белой подошве" : "Например: Кроссовки белые"}
-                className="h-11 w-full rounded-sm bg-surface px-3 text-[0.875rem] text-fg placeholder:text-fg-subtle focus:border-accent-line focus:outline-none"
-              />
-              <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-sm bg-surface px-3 text-[0.8125rem] text-fg-muted transition-colors hover:border-border-strong hover:text-fg">
-                <input type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
-                <><IconUpload size={15} /> {photoName ? "Заменить" : "Загрузить фото"}</>
-              </label>
-            </div>
-            {photo && (
-              <div className="flex items-center gap-3 rounded-sm border border-border bg-surface-2 p-2">
-                <img src={photo} alt="Ваше фото" className="size-12 rounded-sm object-cover" />
-                <p className="min-w-0 flex-1 truncate text-[0.75rem] text-fg-muted">{photoName}</p>
-                <button type="button" onClick={() => pickPhoto(null)} className="text-[0.75rem] text-fg-subtle hover:text-fg">Убрать</button>
-              </div>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <select value={category} onChange={(e) => setCategory(e.target.value)}
-                className="h-11 w-full rounded-sm bg-surface px-3 text-[0.875rem] text-fg focus:border-accent-line focus:outline-none">
-                {CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-              <select value={style} onChange={(e) => setStyle(e.target.value)}
-                className="h-11 w-full rounded-sm bg-surface px-3 text-[0.875rem] text-fg focus:border-accent-line focus:outline-none">
-                <option value="">Без стиля — авто</option>
-                {groups.map((g) => (
-                  <optgroup key={g.code} label={g.name}>
-                    {g.styles.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-            </div>
-            <button disabled={busy || used} className="btn btn-primary w-full disabled:opacity-50">
-              {busy ? <><IconRefresh size={16} className="animate-spin" /> Генерируем…</> : used ? <>Демо уже использовано</> : <><IconPlayerPlay size={16} /> Запустить демо</>}
-            </button>
-            {used && (
-              <div className="space-y-2">
-                <p className="text-[0.75rem] text-fg-subtle">Одно демо на браузер — так очередь не забивается.</p>
-                <a href="#cta" className="btn btn-ghost w-full">Создать полный комплект</a>
-              </div>
-            )}
-          </form>
-
-          <p className="mt-3 font-mono text-[0.6562rem] uppercase tracking-[0.1em] text-fg/45">одна генерация · результат — ИИ</p>
         </div>
 
-        <div className="rounded-lg bg-surface p-4 lg:mx-auto lg:max-w-[32rem]">
-          <div className="flex items-center justify-between gap-3">
-            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-fg-subtle">{job?.status === "done" ? "Результат" : "Очередь"}</p>
-            <span className="font-mono text-[0.6875rem] text-fg-subtle">{job?.elapsed ? `${job.status === "done" ? "готово за" : "прошло"} ${job.elapsed.toFixed(0)} с` : "—"}</span>
-          </div>
-
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
-            <div className={`h-full transition-all duration-700 ${failed ? "bg-danger" : "bg-accent"}`} style={{ width: `${job ? Math.max(4, pct) : 0}%` }} />
-          </div>
-          <div className="mt-2 flex items-center justify-between text-[0.7812rem]">
-            <span className={failed ? "text-danger" : "text-fg-muted"}>{failed ? "Провайдер не ответил — попробуйте ещё раз" : (job?.stage ?? (busy ? "Ставим в очередь…" : "Ожидание запуска"))}</span>
-            <span className="font-mono text-fg-subtle">{job ? `${pct}%` : ""}</span>
-          </div>
-
-          <div className="mt-4 overflow-hidden rounded-md bg-bg-deep aspect-[3/4.5] lg:aspect-auto lg:h-[20rem]">
-            {job?.image ? (
-              <img src={job.image} alt={job.product} className="h-full w-full object-contain" />
-            ) : (
-              <div className="relative grid h-full w-full place-items-center px-6 text-center">
-                <img src="/img/s01.webp" alt="Пример результата" className="absolute inset-0 size-full object-cover opacity-25" />
-                <div className="relative">
-                  <IconBolt size={26} stroke={1.4} className="mx-auto text-fg-muted" />
-                  <p className="mt-2 text-[0.8125rem] text-fg-muted">
-                    {busy ? "Картинка появится здесь, когда провайдер ответит" : failed ? "Генерация не удалась. Запустите ещё раз — очередь свободна" : "Пример результата — ваша карточка появится здесь"}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-          {job?.image && job.cached && (
-            <p className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-1.5 text-[0.6875rem] text-fg-subtle">
-              Провайдер не ответил — показан похожий результат из кэша
+        {exhausted ? (
+          <div className="mt-8 card-surface p-6 text-center sm:p-10">
+            <div className="mx-auto grid size-14 place-items-center rounded-full border-2 border-ink bg-accent-2 text-ink shadow-[3px_3px_0_var(--ink)]">
+              <IconCheck size={26} stroke={2.4} />
+            </div>
+            <h3 className="display-md mt-4 text-fg">Демо уже использовано</h3>
+            <p className="mx-auto mt-2 max-w-md text-[0.9rem] text-fg-muted">
+              Одно демо на браузер — так очередь не забивается. Полный комплект открывает неограниченную генерацию.
             </p>
-          )}
+            <a href="#cta" className="btn btn-primary mt-5">Создать полный комплект</a>
+          </div>
+        ) : (
+          <div className="mt-8 card-surface p-4 sm:p-6 lg:p-8">
+            {/* степпер */}
+            <ol className="flex flex-wrap items-center gap-x-2 gap-y-2">
+              {STEPS.map((label, i) => {
+                const n = i + 1;
+                const active = step === n;
+                const done = step > n;
+                return (
+                  <li key={label} className="flex items-center gap-2">
+                    <span
+                      className={`grid size-7 place-items-center rounded-full border-2 border-ink font-mono text-[0.7rem] font-bold shadow-[2px_2px_0_var(--ink)] ${
+                        active ? "bg-accent text-white" : done ? "bg-accent-2 text-ink" : "bg-surface-2 text-fg-subtle"
+                      }`}
+                    >
+                      {done ? <IconCheck size={14} stroke={3} /> : n}
+                    </span>
+                    <span className={`text-[0.75rem] font-bold ${active ? "text-fg" : "text-fg-subtle"}`}>{label}</span>
+                    {i < STEPS.length - 1 && <span className="mx-1 h-0.5 w-4 bg-border sm:w-6" aria-hidden />}
+                  </li>
+                );
+              })}
+            </ol>
 
-          {job?.image && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a href={job.image} download className="btn btn-ghost btn-sm"><IconDownload size={15} /> Скачать</a>
-              <a href="#cta" className="btn btn-primary btn-sm">Полный комплект из 6 слайдов</a>
-            </div>
-          )}
-          {failed && (
-            <button onClick={start} className="btn btn-ghost btn-sm mt-3 w-full"><IconRefresh size={15} /> Повторить</button>
-          )}
-        </div>
+            {stepBody}
+
+            {/* футер навигации */}
+            {step === 2 && (
+              <div className="mt-6 flex items-center justify-between gap-3 border-t-2 border-border pt-4">
+                <button type="button" onClick={() => setStep(1)} className="btn btn-ghost btn-sm">
+                  <IconArrowLeft size={15} /> Назад
+                </button>
+                <button type="button" onClick={toQuestions} disabled={analyzing} className="btn btn-primary btn-sm disabled:opacity-50">
+                  Далее <IconArrowRight size={15} />
+                </button>
+              </div>
+            )}
+            {step === 3 && (
+              <div className="mt-6 flex items-center justify-between gap-3 border-t-2 border-border pt-4">
+                <button type="button" onClick={() => setStep(2)} className="btn btn-ghost btn-sm">
+                  <IconArrowLeft size={15} /> Назад
+                </button>
+                <button type="button" onClick={generate} className="btn btn-primary btn-sm">
+                  <IconSparkles size={15} /> Сгенерировать карточку
+                </button>
+              </div>
+            )}
+
+            {step === 1 && (
+              <p className="mt-6 border-t-2 border-border pt-4 font-mono text-[0.66rem] uppercase tracking-[0.12em] text-fg/45">
+                одна генерация · результат — ИИ
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

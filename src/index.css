@@ -106,6 +106,29 @@
 
   .blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.5; pointer-events: none; }
 
+  /* Поля формы демо: единый вид в dopamine-системе */
+  .field {
+    width: 100%; background: var(--surface-2); color: var(--fg);
+    border: 2px solid var(--ink); border-radius: var(--radius-sm);
+    padding: 0.6rem 0.8rem; font-size: 0.9rem; line-height: 1.35;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .field::placeholder { color: var(--fg-subtle); }
+  .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field:disabled { opacity: 0.5; }
+  .field-label {
+    display: block; margin-bottom: 0.35rem; font-family: var(--font-mono);
+    font-size: 0.66rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--fg-muted);
+  }
+
+  @keyframes shimmer { 100% { background-position: 200% 0; } }
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%);
+    background-size: 200% 100%; animation: shimmer 1.4s ease infinite;
+    border-radius: var(--radius-sm);
+  }
+
   .hairline { border-top: 2px solid var(--border); }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }
