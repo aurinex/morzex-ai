@@ -36,7 +36,7 @@ export function Styles() {
             <button
               key={g.code}
               onClick={() => setActive(g.code)}
-              className={`shrink-0 rounded-sm border-2 px-3 py-1.5 text-[0.7812rem] font-bold transition-transform ${
+              className={`shrink-0 inline-flex min-h-[44px] items-center rounded-sm border-2 px-3 py-1.5 text-[0.7812rem] font-bold transition-transform ${
                 active === g.code
                   ? "-translate-y-0.5 border-ink bg-accent-2 text-ink shadow-[3px_3px_0_var(--ink)]"
                   : "border-ink bg-surface text-fg-muted shadow-[2px_2px_0_var(--ink)] hover:-translate-y-0.5 hover:text-fg"

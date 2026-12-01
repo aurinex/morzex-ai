@@ -36,12 +36,12 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
 
         <div className="flex items-center gap-2">
           <button onClick={onToggleTheme} aria-label="Сменить тему"
-            className="grid size-9 place-items-center rounded-sm border-2 border-ink bg-surface text-fg shadow-[2px_2px_0_var(--ink)] transition-transform hover:-translate-y-0.5">
+            className="grid size-11 place-items-center rounded-sm border-2 border-ink bg-surface text-fg shadow-[2px_2px_0_var(--ink)] transition-transform hover:-translate-y-0.5">
             {theme === "dark" ? <IconSun size={17} stroke={1.6} /> : <IconMoon size={17} stroke={1.6} />}
           </button>
           <a href="#cta" className="btn btn-primary btn-sm hidden sm:inline-flex">Создать карточку</a>
           <button onClick={() => setOpen((v) => !v)} aria-label="Меню"
-            className="grid size-9 place-items-center rounded-sm border border-border text-fg-muted md:hidden">
+            className="grid size-11 place-items-center rounded-sm border border-border text-fg-muted md:hidden">
             <span className="text-lg leading-none">{open ? "×" : "≡"}</span>
           </button>
         </div>
