@@ -139,6 +139,11 @@ export const api = {
     return (await res.json()) as { ok: boolean; id: string };
   },
 
+  demoReset: async () => {
+    const res = await fetch("/api/demo/reset", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    if (!res.ok) throw new Error(`reset: ${res.status}`);
+    return (await res.json()) as { ok: boolean; removed: number };
+  },
   demo: async (payload: { product: string; category: string; style?: string; description?: string; attributes?: string[]; image_b64?: string }) => {
     const res = await fetch("/api/demo", {
       method: "POST",

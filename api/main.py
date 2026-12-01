@@ -449,6 +449,16 @@ DEMO_STAGES = [
 ]
 
 
+@app.post("/api/demo/reset")
+def demo_reset(request: Request, response: Response) -> dict[str, Any]:
+    """ВРЕМЕННО: сброс лимитов демо для текущего браузера и IP."""
+    subject = demo_subject(request, response)
+    removed = db.demo_events.delete_many({
+        "$or": [{"cookie_id": subject["cookie_id"]}, {"ip": subject["ip"]}],
+    }).deleted_count
+    return {"ok": True, "removed": removed}
+
+
 @app.get("/api/demo/{job_id}")
 def demo_status(job_id: str) -> dict[str, Any]:
     job = db.jobs.find_one({"job_id": job_id}, {"_id": 0})
