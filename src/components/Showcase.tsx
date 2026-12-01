@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type ShowcaseItem } from "@/lib/api";
 
-const GAP = 16;
+const GAP = 0;
 
 function Row({
   items,
@@ -16,7 +16,7 @@ function Row({
     <div className="overflow-hidden" style={{ maskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent)", WebkitMaskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent)" }}>
       <div ref={rowRef} className="flex w-max will-change-transform" style={{ gap: GAP }}>
         {seq.map((it, i) => (
-          <figure key={`${it.order}-${i}`} className="w-[11.5rem] shrink-0 transition-transform duration-300 hover:-rotate-2 hover:scale-[1.02] sm:w-[13.75rem]">
+          <figure key={`${it.order}-${i}`} className="w-[11.5rem] p-2 shrink-0 transition-transform duration-300 hover:-rotate-2 hover:scale-[1.02] sm:w-[13.75rem]">
             <div className="overflow-hidden rounded-md bg-surface">
               <img src={it.image} alt={it.title} loading="lazy" className="aspect-[3/4.5] w-full object-cover" />
             </div>
@@ -100,7 +100,7 @@ export function Showcase() {
           <span className="sticker">примеры</span>
           <h2 className="display-md mt-3 text-fg">Готовые карточки</h2>
         </div>
-        <a href="#demo" className="btn btn-primary">Попробовать <span className="text-[0.9375rem]">→</span></a>
+        <a href="#demo" className="btn !bg-accent-2 !text-ink hover:!brightness-95">Попробовать <span className="text-[0.9375rem]">→</span></a>
       </div>
 
       <div className="mt-9 space-y-4">

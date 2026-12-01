@@ -14,7 +14,7 @@ export function SlidesStrip() {
           <span className="sticker">из одного фото</span>
           <h2 className="display-md text-fg">Три слайда</h2>
         </div>
-        <a href="#demo" className="btn btn-primary btn-sm">Попробовать <IconArrowRight size={15} stroke={2} /></a>
+        <a href="#demo" className="btn btn-sm !bg-accent-2 !text-ink hover:!brightness-95">Попробовать <IconArrowRight size={15} stroke={2} /></a>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2.5 sm:gap-3">
