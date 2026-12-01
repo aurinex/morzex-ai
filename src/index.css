@@ -80,6 +80,23 @@
 
   .card-surface { background: var(--surface); border: 2px solid var(--edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
 
+  /* Stats: «кривые» плашки. Наклон чередуется, на hover карточка выпрямляется и приподнимается.
+     rotate/translate — отдельные свойства, чтобы наклон и подъём не перезаписывали друг друга. */
+  .stat-card {
+    rotate: var(--stat-tilt, 0deg);
+    transition: rotate 200ms ease-out, translate 200ms ease-out, box-shadow 200ms ease-out;
+  }
+  .stat-card-l { --stat-tilt: -1.5deg; }
+  .stat-card-r { --stat-tilt: 1.5deg; }
+  /* Мобила: наклон вдвое меньше — сетка 2×2 остаётся ровной, горизонтального скролла нет */
+  @media (max-width: 39.99rem) {
+    .stat-card-l { --stat-tilt: -0.5deg; }
+    .stat-card-r { --stat-tilt: 0.5deg; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .stat-card:hover { rotate: 0deg; translate: 0 -5px; box-shadow: var(--shadow-lg); }
+  }
+
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
     font-family: var(--font-body); font-weight: 800; font-size: 1rem; line-height: 1.2;

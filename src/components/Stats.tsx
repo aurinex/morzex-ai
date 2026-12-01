@@ -17,7 +17,7 @@ export function Stats() {
       <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {ITEMS.map((it, i) => (
           <Reveal key={it.label} delay={i * 70}>
-            <div className="card-surface flex h-full flex-col justify-between p-5 transition-transform duration-200 ease-out hover:-translate-y-1">
+            <div className={`stat-card ${i % 2 ? "stat-card-r" : "stat-card-l"} card-surface flex h-full flex-col justify-between p-5`}>
               <span className={`self-start rounded-md border-2 p-1.5 ${it.edge} ${it.tone}`}>
                 <it.icon size={16} stroke={2.2} />
               </span>
