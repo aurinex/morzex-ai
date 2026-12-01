@@ -175,3 +175,51 @@
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ---- Карусель стилей ---- */
+.styles-stage {
+  position: relative;
+  height: clamp(330px, 44vw, 560px);
+  perspective: 1400px;
+  touch-action: pan-y;
+  user-select: none;
+  outline-offset: 6px;
+}
+.styles-stage:focus-visible { outline: 3px solid var(--accent-2); border-radius: 24px; }
+.styles-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  background: var(--surface);
+  transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.6s, filter 0.6s, width 0.4s, height 0.4s;
+  cursor: pointer;
+  will-change: transform;
+}
+.styles-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.styles-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.15s, background 0.15s;
+}
+.styles-arrow:hover { transform: translateY(-50%) scale(1.06); background: var(--accent-2); color: var(--ink); }
+.styles-arrow.left { left: 4px; }
+.styles-arrow.right { right: 4px; }
+@media (max-width: 640px) {
+  .styles-arrow { width: 44px; height: 44px; }
+  .styles-stage { height: clamp(300px, 78vw, 430px); }
+}
