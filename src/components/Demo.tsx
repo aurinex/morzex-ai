@@ -27,8 +27,8 @@ import { CtaLink } from "@/components/CtaLink";
 const USED_KEY = "vitrina-demo-used";
 const STEPS = ["Загрузка", "Форма", "Вопросы", "Результат"] as const;
 
-type Choice = "yes" | "no" | "custom";
-type Answer = { choice: Choice | ""; text: string };
+type Question = { q: string; options: string[] };
+type Answer = { choice: string; text: string };
 
 /* Сжимаем фото до 1024 px по длинной стороне — чтобы не гонять мегабайты. */
 function compressImage(dataUrl: string): Promise<string> {
@@ -128,6 +128,7 @@ export function Demo() {
   const [attrInput, setAttrInput] = useState("");
 
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const [aiQuestions, setAiQuestions] = useState<Question[] | null>(null);
 
   const [job, setJob] = useState<DemoStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -170,7 +171,10 @@ export function Demo() {
     () => catItems.find((c) => c.code === category),
     [catItems, category],
   );
-  const questions = selectedCat?.questions ?? [];
+  const questions: Question[] = useMemo(
+    () => aiQuestions ?? (selectedCat?.questions ?? []).map((q) => ({ q, options: ["Да", "Нет"] })),
+    [aiQuestions, selectedCat],
+  );
 
   const resetLimit = async () => {
     try {
@@ -201,6 +205,7 @@ export function Demo() {
       if (r.description) setDescription(r.description);
       if (r.category) setCategory(r.category);
       if (r.attributes?.length) setAttrs(r.attributes);
+      if (r.questions?.length) setAiQuestions(r.questions);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Не удалось разобрать фото";
       if (/лимит|Демо уже|адреса|перегружено/i.test(msg)) setLimitMsg(msg);
@@ -244,18 +249,22 @@ export function Demo() {
     setAttrInput("");
   };
 
-  const toQuestions = () => {
+  const toQuestions = async () => {
     if (title.trim().length < 2) { toast.error("Укажите название товара"); return; }
     if (!category) { toast.error("Выберите категорию"); return; }
-    setAnswers((prev) =>
-      prev.length === questions.length
-        ? prev
-        : questions.map(() => ({ choice: "", text: "" } as Answer)),
-    );
+
+    let qs = questions;
+    if (!aiQuestions) {
+      try {
+        const r = await api.questions({ title: title.trim(), description: description.trim(), category });
+        if (r.questions?.length) { setAiQuestions(r.questions); qs = r.questions; }
+      } catch { /* остаёмся на вопросах категории */ }
+    }
+    setAnswers((prev) => (prev.length === qs.length ? prev : qs.map(() => ({ choice: "", text: "" } as Answer))));
     setStep(3);
   };
 
-  const setChoice = (i: number, choice: Choice) =>
+  const setChoice = (i: number, choice: string) =>
     setAnswers((prev) => prev.map((a, idx) => (idx === i ? { ...a, choice } : a)));
   const setCustom = (i: number, text: string) =>
     setAnswers((prev) => prev.map((a, idx) => (idx === i ? { ...a, text } : a)));
@@ -265,10 +274,11 @@ export function Demo() {
     questions.forEach((q, i) => {
       const a = answers[i];
       if (!a || !a.choice) return;
-      const base = q.replace(/\s*\?+\s*$/, "").trim();
+      const base = q.q.replace(/\s*\?+\s*$/, "").trim();
       if (a.choice === "yes") out.push(base);
       else if (a.choice === "no") out.push(`не ${base.charAt(0).toLowerCase()}${base.slice(1)}`);
       else if (a.choice === "custom" && a.text.trim()) out.push(a.text.trim());
+      else if (a.choice) out.push(a.choice);
     });
     return Array.from(new Set(out.map((s) => s.trim()).filter(Boolean)));
   };
@@ -509,7 +519,7 @@ export function Demo() {
   const stepThree = (
     <div className="mt-6">
       <p className="text-[1rem] text-fg-muted">
-        {selectedCat ? `Пара уточнений по категории «${selectedCat.name}» — чтобы карточка была точнее.` : "Пара уточнений — чтобы карточка была точнее."}
+        {aiQuestions?.length ? "Пара уточнений по вашему товару — чтобы карточка была точнее." : selectedCat ? `Пара уточнений по категории «${selectedCat.name}» — чтобы карточка была точнее.` : "Пара уточнений — чтобы карточка была точнее."}
       </p>
 
       {questions.length === 0 ? (
@@ -521,11 +531,15 @@ export function Demo() {
           {questions.map((q, i) => {
             const a = answers[i];
             return (
-              <li key={q} className="rounded-md border-2 border-edge bg-surface-2 p-3 shadow-sm sm:p-4">
-                <p className="text-[1rem] font-extrabold text-fg">{q}</p>
+              <li key={q.q} className="rounded-md border-2 border-edge bg-surface-2 p-3 shadow-sm sm:p-4">
+                <p className="text-[1rem] font-extrabold text-fg">{q.q}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Seg active={a?.choice === "yes"} onClick={() => setChoice(i, "yes")}>Да</Seg>
-                  <Seg active={a?.choice === "no"} onClick={() => setChoice(i, "no")}>Нет</Seg>
+                  {q.options.map((opt) => {
+                    const val = opt === "Да" ? "yes" : opt === "Нет" ? "no" : opt;
+                    return (
+                      <Seg key={opt} active={a?.choice === val} onClick={() => setChoice(i, val)}>{opt}</Seg>
+                    );
+                  })}
                   <Seg active={a?.choice === "custom"} onClick={() => setChoice(i, "custom")}>Свой ответ</Seg>
                 </div>
                 {a?.choice === "custom" && (

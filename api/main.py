@@ -118,26 +118,35 @@ PACKAGE_JSON = Path(__file__).resolve().parent.parent / "package.json"
 
 @app.on_event("startup")
 def on_startup() -> None:
-    db.showcase.create_index([("order", ASCENDING)])
-    db.leads.create_index([("created_at", ASCENDING)])
-    db.jobs.create_index([("created_at", ASCENDING)])
-    # индексы под горячие выборки (демо-лимиты, история, поиск)
-    db.jobs.create_index([("job_id", ASCENDING)])
-    db.jobs.create_index([("user_id", ASCENDING), ("status", ASCENDING), ("created_at", ASCENDING)])
-    db.jobs.create_index([("status", ASCENDING), ("created_at", ASCENDING)])
-    db.demo_events.create_index([("kind", ASCENDING), ("created_at", ASCENDING)])
-    db.demo_events.create_index([("cookie_id", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)])
-    db.demo_events.create_index([("ip", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)])
-    db.demo_events.create_index([("fp", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)])
-    db.demo_events.create_index([("user_id", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)])
-    db.prompts_library.create_index([("name", ASCENDING)])
-    db.prompts_library.create_index([("category_name", ASCENDING), ("subcategory", ASCENDING)])
-    db.analysis.create_index([("created_at", ASCENDING)])
-    db.plans.create_index([("order", ASCENDING)])
-    db.faq.create_index([("order", ASCENDING)])
-    db.categories.create_index([("order", ASCENDING)])
-    db.styles.create_index([("order", ASCENDING)])
-    db.prompts.create_index([("code", ASCENDING)])
+    """Индексы создаём терпимо: конфликт имени/опций не должен ронять сервис."""
+    indexes = [
+        ("showcase", [("order", ASCENDING)]),
+        ("leads", [("created_at", ASCENDING)]),
+        ("jobs", [("created_at", ASCENDING)]),
+        ("jobs", [("job_id", ASCENDING)]),
+        ("jobs", [("user_id", ASCENDING), ("status", ASCENDING), ("created_at", ASCENDING)]),
+        ("jobs", [("status", ASCENDING), ("created_at", ASCENDING)]),
+        ("demo_events", [("kind", ASCENDING), ("created_at", ASCENDING)]),
+        ("demo_events", [("cookie_id", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)]),
+        ("demo_events", [("ip", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)]),
+        ("demo_events", [("fp", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)]),
+        ("demo_events", [("user_id", ASCENDING), ("kind", ASCENDING), ("created_at", ASCENDING)]),
+        ("prompts_library", [("name", ASCENDING)]),
+        ("prompts_library", [("category_name", ASCENDING), ("subcategory", ASCENDING)]),
+        ("analysis", [("created_at", ASCENDING)]),
+        ("plans", [("order", ASCENDING)]),
+        ("faq", [("order", ASCENDING)]),
+        ("categories", [("order", ASCENDING)]),
+        ("styles", [("order", ASCENDING)]),
+        ("prompts", [("code", ASCENDING)]),
+    ]
+    for coll, keys in indexes:
+        try:
+            db[coll].create_index(keys)
+        except Exception as exc:  # noqa: BLE001
+            with open("/tmp/vitrina-index.log", "a") as fh:
+                fh.write(f"{now().isoformat()} {coll} {keys}: {type(exc).__name__}\n")
+
     # «зависшие» задания иначе навсегда занимают очередь DEMO_MAX_RUNNING
     db.jobs.update_many(
         {"status": "running", "created_at": {"$lt": now() - timedelta(minutes=10)}},
@@ -715,6 +724,46 @@ def prompts_library_stats() -> dict[str, Any]:
     ]))
     return {"total": total, "categories": [{"name": c["_id"] or "—", "count": c["n"]} for c in by_cat]}
 
+class QuestionsIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=1000)
+    category: str = Field(default="", max_length=60)
+
+
+@app.post("/api/demo/questions")
+def demo_questions(data: QuestionsIn) -> dict[str, Any]:
+    """Вопросы по товару без фото — текстовой моделью."""
+    cat = db.categories.find_one({"code": data.category}) if data.category else None
+    doc = db.prompts.find_one({"code": "questions_prompt"}) or {}
+    template = doc.get("template") or (
+        "Ты товаровед маркетплейса. По товару придумай 2-3 уточняющих вопроса с вариантами ответов, "
+        "чтобы точнее описать карточку. Верни JSON: {\"questions\": [{\"q\": \"Какой материал?\", "
+        "\"options\": [\"Металл\", \"Кожа\"]}]}. Не спрашивай очевидное."
+    )
+    prompt = (template
+              .replace("{title}", data.title)
+              .replace("{description}", data.description or "—")
+              .replace("{category}", cat["name"] if cat else "—"))
+    key = DEMO_KEY_FILE.read_text().strip() if DEMO_KEY_FILE.exists() else os.getenv("MARKETLLM_KEY", "")
+    body = {"model": "deepseek-v4.1-flash", "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": 600, "temperature": 0.4}
+    req = urllib.request.Request("https://api.marketllmapi.ru/v1/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            raw = json.loads(resp.read().decode())
+        content = (raw.get("choices") or [{}])[0].get("message", {}).get("content", "")
+        text = content.strip()
+        if "```" in text:
+            text = text.split("```")[1].lstrip("json")
+        start, end = text.find("{"), text.rfind("}")
+        parsed = json.loads(text[start:end + 1]) if start != -1 and end > start else {}
+        return {"questions": _as_questions(parsed.get("questions"))}
+    except Exception as exc:  # noqa: BLE001
+        return {"questions": [], "error": type(exc).__name__}
+
+
 @app.get("/api/demo/available")
 def demo_available(request: Request, response: Response) -> dict[str, Any]:
     """Можно ли запустить демо — без списания лимита."""
@@ -1053,6 +1102,26 @@ class AnalyzeRequest(BaseModel):
     image_b64: str = Field(min_length=100, max_length=14_000_000)
 
 
+def _as_questions(value: Any) -> list[dict[str, Any]]:
+    """Нормализует вопросы модели: [{q, options[]}]."""
+    out: list[dict[str, Any]] = []
+    if not isinstance(value, list):
+        return out
+    for item in value[:3]:
+        if isinstance(item, str):
+            q, opts = item, []
+        elif isinstance(item, dict):
+            q = str(item.get("q") or item.get("question") or "").strip()
+            opts = item.get("options") or item.get("answers") or []
+        else:
+            continue
+        if not q:
+            continue
+        options = [str(o).strip()[:40] for o in opts if str(o).strip()][:5] if isinstance(opts, list) else []
+        out.append({"q": q[:120], "options": options})
+    return out
+
+
 def _as_list(value: Any) -> list[str]:
     """Модель иногда возвращает строку вместо списка — нормализуем."""
     if isinstance(value, str):
@@ -1132,6 +1201,7 @@ def _vision_describe(image_b64: str) -> dict[str, Any]:
         "description": str(parsed.get("description", ""))[:800],
         "category": cat,
         "attributes": _as_list(parsed.get("attributes")),
+        "questions": _as_questions(parsed.get("questions")),
     }
 
 

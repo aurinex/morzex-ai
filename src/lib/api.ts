@@ -80,6 +80,7 @@ export interface AnalyzeResult {
   description: string;
   category: string;
   attributes: string[];
+  questions?: { q: string; options: string[] }[];
 }
 
 export interface DemoStatus {
@@ -196,6 +197,11 @@ export const api = {
     const res = await fetch("/api/account/generations");
     if (!res.ok) return { items: [] as { job_id: string; product: string; image: string; created_at: string }[] };
     return (await res.json()) as { items: { job_id: string; product: string; image: string; created_at: string }[] };
+  },
+  questions: async (payload: { title: string; description: string; category: string }) => {
+    const res = await fetch("/api/demo/questions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+    if (!res.ok) return { questions: [] as { q: string; options: string[] }[] };
+    return (await res.json()) as { questions: { q: string; options: string[] }[] };
   },
   demoAvailable: async () => {
     const res = await fetch("/api/demo/available");
