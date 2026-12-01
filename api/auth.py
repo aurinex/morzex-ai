@@ -20,7 +20,12 @@ from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-db = MongoClient(os.getenv("MONGO_URI", "mongodb://192.168.51.254:27017"), serverSelectionTimeoutMS=5000)["vitrina"]
+# Имя БД и адрес Mongo — как в main.py, чтобы тестовый/стейджинг-инстанс
+# (VITRINA_DB=vitrina_test) не писал пользователей и сессии в прод-коллекции.
+db = MongoClient(
+    os.getenv("VITRINA_MONGO_URI", os.getenv("MONGO_URI", "mongodb://192.168.51.254:27017")),
+    serverSelectionTimeoutMS=5000,
+)[os.getenv("VITRINA_DB", "vitrina")]
 users = db.users
 sessions = db.sessions
 attempts = db.auth_attempts
