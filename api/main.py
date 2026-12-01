@@ -30,7 +30,7 @@ from typing import Any, Literal
 
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.responses import FileResponse
@@ -303,8 +303,120 @@ async def validation_log(request: Request, exc: RequestValidationError) -> JSONR
     return JSONResponse(status_code=422, content={"detail": exc.errors()})
 
 
+
+# ------------------------- ЛИМИТЫ ДЕМО (IP + cookie) -------------------------
+import hashlib
+import hmac
+import secrets as _secrets
+
+DEMO_SECRET_FILE = Path.home() / ".local/state/wg/demo.secret"
+ADMIN_TOKEN_FILE = Path.home() / ".local/state/wg/admin.token"
+
+
+def _demo_secret() -> bytes:
+    if not DEMO_SECRET_FILE.exists():
+        DEMO_SECRET_FILE.parent.mkdir(parents=True, exist_ok=True)
+        DEMO_SECRET_FILE.write_text(_secrets.token_hex(32))
+        DEMO_SECRET_FILE.chmod(0o600)
+    return DEMO_SECRET_FILE.read_text().strip().encode()
+
+
+def _sign(uid: str) -> str:
+    sig = hmac.new(_demo_secret(), uid.encode(), hashlib.sha256).hexdigest()[:32]
+    return f"{uid}.{sig}"
+
+
+def _verify(raw: str | None) -> str | None:
+    if not raw or "." not in raw:
+        return None
+    uid, sig = raw.rsplit(".", 1)
+    good = hmac.new(_demo_secret(), uid.encode(), hashlib.sha256).hexdigest()[:32]
+    return uid if hmac.compare_digest(sig, good) else None
+
+
+def client_ip(request: Request) -> str:
+    if os.getenv("TRUST_PROXY") == "1":
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "0.0.0.0"
+
+
+def is_privileged(request: Request) -> bool:
+    """Админ-токен и локальная сеть — без лимитов (для тестов и админки)."""
+    token = request.headers.get("x-admin-token", "")
+    if token and ADMIN_TOKEN_FILE.exists() and hmac.compare_digest(token, ADMIN_TOKEN_FILE.read_text().strip()):
+        return True
+    ip = client_ip(request)
+    if os.getenv("DEMO_BYPASS_LAN", "1") != "1":
+        return False
+    return ip == "127.0.0.1" or ip.startswith("192.168.") or ip.startswith("10.")
+
+
+def demo_subject(request: Request, response: Response) -> dict[str, str]:
+    """Единая точка привязки. Позже сюда добавится type=user/user_id."""
+    uid = _verify(request.cookies.get("vdid"))
+    if not uid:
+        uid = _secrets.token_hex(12)
+    response.set_cookie(
+        "vdid", _sign(uid), max_age=63072000, httponly=True, samesite="lax", path="/",
+    )
+    return {"type": "anon", "cookie_id": uid, "ip": client_ip(request)}
+
+
+LIMITS = {
+    # kind: (cookie_day, cookie_month, ip_day, ip_month, global_hour)
+    "generate": (1, 3, 2, 6, 60),
+    "analyze": (10, 40, 20, 60, 80),
+}
+
+
+def _count(kind: str, field: str, value: str, since: datetime) -> int:
+    return db.demo_events.count_documents({field: value, "kind": kind, "created_at": {"$gte": since}})
+
+
+def check_demo_limit(request: Request, response: Response, kind: str) -> dict[str, str]:
+    subject = demo_subject(request, response)
+    if is_privileged(request):
+        return subject
+    c_day, c_month, ip_day, ip_month, g_hour = LIMITS[kind]
+    now_ts = now()
+    day_ago = datetime.fromtimestamp(now_ts.timestamp() - 86400, timezone.utc)
+    month_ago = datetime.fromtimestamp(now_ts.timestamp() - 30 * 86400, timezone.utc)
+    hour_ago = datetime.fromtimestamp(now_ts.timestamp() - 3600, timezone.utc)
+
+    def blocked(message: str) -> None:
+        raise HTTPException(status_code=429, detail=message)
+
+    if _count(kind, "cookie_id", subject["cookie_id"], month_ago) >= c_month:
+        blocked("Лимит демо на этот браузер исчерпан (3 в месяц). Оформите подписку — или напишите нам.")
+    if _count(kind, "cookie_id", subject["cookie_id"], day_ago) >= c_day:
+        blocked("Демо уже использовано. Повторить можно через 24 часа — или оформите подписку.")
+    if _count(kind, "ip", subject["ip"], month_ago) >= ip_month:
+        blocked("С вашего адреса лимит демо исчерпан на этот месяц. Напишите нам — поможем.")
+    if _count(kind, "ip", subject["ip"], day_ago) >= ip_day:
+        blocked("С вашего адреса сегодня лимит демо исчерпан. Попробуйте завтра.")
+    if db.demo_events.count_documents({"kind": kind, "created_at": {"$gte": hour_ago}}) >= g_hour:
+        blocked("Демо перегружено — попробуйте через час.")
+    return subject
+
+
+def record_demo_event(subject: dict[str, str], kind: str, cost: float = 0.0, job_id: str = "") -> None:
+    db.demo_events.insert_one({
+        "type": subject.get("type", "anon"),
+        "cookie_id": subject.get("cookie_id", ""),
+        "ip": subject.get("ip", ""),
+        "user_id": subject.get("user_id", ""),
+        "kind": kind,
+        "cost_rub": cost,
+        "job_id": job_id,
+        "created_at": now(),
+    })
+
+
 @app.post("/api/demo")
-def create_demo(req: DemoRequest) -> dict[str, Any]:
+def create_demo(req: DemoRequest, request: Request, response: Response) -> dict[str, Any]:
+    subject = check_demo_limit(request, response, "generate")
     hour_ago = now().timestamp() - 3600
     recent = db.jobs.count_documents({"created_at": {"$gte": datetime.fromtimestamp(hour_ago, timezone.utc)}})
     if recent >= DEMO_LIMIT_PER_HOUR:
@@ -322,6 +434,7 @@ def create_demo(req: DemoRequest) -> dict[str, Any]:
         "status": "running",
         "image": "",
     })
+    record_demo_event(subject, "generate", cost=0.38, job_id=job_id)
     threading.Thread(target=demo_worker, args=(job_id, req), daemon=True).start()
     return {"job_id": job_id, "seconds": 40}
 
@@ -657,7 +770,9 @@ ANALYZE_LIMIT_PER_HOUR = 60
 
 
 @app.post("/api/demo/analyze")
-def demo_analyze(req: AnalyzeRequest) -> dict[str, Any]:
+def demo_analyze(req: AnalyzeRequest, request: Request, response: Response) -> dict[str, Any]:
+    subject = check_demo_limit(request, response, "analyze")
+    record_demo_event(subject, "analyze", cost=0.01)
     hour_ago = datetime.fromtimestamp(now().timestamp() - 3600, timezone.utc)
     if db.analysis.count_documents({"created_at": {"$gte": hour_ago}}) >= ANALYZE_LIMIT_PER_HOUR:
         raise HTTPException(status_code=429, detail="Слишком много анализов за час — попробуйте позже")

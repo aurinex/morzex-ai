@@ -17,6 +17,7 @@ import { Faq } from "@/components/Faq";
 import { Footer } from "@/components/Footer";
 import { Admin } from "@/components/Admin";
 import { Privacy } from "@/components/Privacy";
+import { CookieNotice } from "@/components/CookieNotice";
 
 type Theme = "dark" | "light";
 
@@ -70,6 +71,7 @@ export default function App() {
         <Pricing />
         <Faq />
         <Footer />
+      <CookieNotice />
       </main>
       <Toaster theme={theme} position="bottom-right"
         toastOptions={{ style: { background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" } }} />
