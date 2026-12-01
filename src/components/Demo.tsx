@@ -112,6 +112,7 @@ export function Demo() {
   const [dragOver, setDragOver] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeErr, setAnalyzeErr] = useState("");
+  const [limitMsg, setLimitMsg] = useState("");
 
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
   const [styles, setStyles] = useState<StyleGroup[]>([]);
@@ -178,7 +179,9 @@ export function Demo() {
       if (r.category) setCategory(r.category);
       if (r.attributes?.length) setAttrs(r.attributes);
     } catch (e) {
-      setAnalyzeErr(e instanceof Error ? e.message : "Не удалось разобрать фото");
+      const msg = e instanceof Error ? e.message : "Не удалось разобрать фото";
+      if (/лимит|Демо уже|адреса|перегружено/i.test(msg)) setLimitMsg(msg);
+      setAnalyzeErr(msg);
       toast.error("Анализ фото не удался — заполните поля вручную");
     } finally {
       setAnalyzing(false);
@@ -282,7 +285,13 @@ export function Demo() {
       poll(r.job_id);
     } catch (err) {
       setBusy(false);
-      toast.error(err instanceof Error ? err.message : "Не удалось запустить демо");
+      const msg = err instanceof Error ? err.message : "Не удалось запустить демо";
+      if (/лимит|Демо уже|адреса|перегружено/i.test(msg)) {
+        setLimitMsg(msg);
+        setStep(2);
+      } else {
+        toast.error(msg);
+      }
     }
   };
 
@@ -576,6 +585,16 @@ export function Demo() {
             <span className="font-mono text-[0.66rem] uppercase tracking-[0.14em] text-fg-subtle">4 шага · ≈40 секунд</span>
           </div>
           <h2 className="display-md max-w-2xl text-fg">Соберите карточку из одного фото</h2>
+          {limitMsg && (
+            <div role="alert" className="rounded-md border-2 border-ink bg-accent-2/15 p-4">
+              <p className="text-[0.875rem] font-semibold text-fg">{limitMsg}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <a href="/#pricing" className="btn btn-primary btn-sm">Посмотреть тарифы</a>
+                <a href="https://t.me/morzex" target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">Написать нам</a>
+                <button onClick={() => setLimitMsg("")} className="btn btn-ghost btn-sm">Закрыть</button>
+              </div>
+            </div>
+          )}
           <ul className="flex flex-wrap gap-2">
             {[
               { label: "без регистрации", cls: "border-none text-fg-muted" },
