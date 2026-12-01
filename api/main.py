@@ -391,13 +391,17 @@ def demo_subject(request: Request, response: Response) -> dict[str, str]:
     response.set_cookie(
         "vdid", _sign(uid), max_age=63072000, httponly=True, samesite="lax", path="/",
     )
-    return {"type": "anon", "cookie_id": uid, "ip": client_ip(request)}
+    ua = request.headers.get("user-agent", "")
+    lang = request.headers.get("accept-language", "")
+    platform = request.headers.get("sec-ch-ua-platform", "")
+    fp = hashlib.sha1(f"{ua}|{lang}|{platform}".encode()).hexdigest()[:16]
+    return {"type": "anon", "cookie_id": uid, "ip": client_ip(request), "fp": fp}
 
 
 LIMITS = {
-    # kind: (cookie_day, cookie_month, ip_day, ip_month, global_hour)
-    "generate": (1, 3, 2, 6, 60),
-    "analyze": (10, 40, 20, 60, 80),
+    # kind: (day, month, global_hour) — одинаково для cookie, IP и отпечатка
+    "generate": (1, 3, 60),
+    "analyze": (10, 40, 80),
 }
 
 
@@ -409,7 +413,7 @@ def check_demo_limit(request: Request, response: Response, kind: str) -> dict[st
     subject = demo_subject(request, response)
     if is_privileged(request):
         return subject
-    c_day, c_month, ip_day, ip_month, g_hour = LIMITS[kind]
+    day_limit, month_limit, g_hour = LIMITS[kind]
     now_ts = now()
     day_ago = datetime.fromtimestamp(now_ts.timestamp() - 86400, timezone.utc)
     month_ago = datetime.fromtimestamp(now_ts.timestamp() - 30 * 86400, timezone.utc)
@@ -420,14 +424,19 @@ def check_demo_limit(request: Request, response: Response, kind: str) -> dict[st
     def blocked(message: str) -> None:
         raise HTTPException(status_code=429, detail=message, headers={"set-cookie": cookie_value})
 
-    if _count(kind, "cookie_id", subject["cookie_id"], month_ago) >= c_month:
+    if _count(kind, "cookie_id", subject["cookie_id"], month_ago) >= month_limit:
         blocked("Лимит демо на этот браузер исчерпан (3 в месяц). Оформите подписку — или напишите нам.")
-    if _count(kind, "cookie_id", subject["cookie_id"], day_ago) >= c_day:
+    if _count(kind, "cookie_id", subject["cookie_id"], day_ago) >= day_limit:
         blocked("Демо уже использовано. Повторить можно через 24 часа — или оформите подписку.")
-    if _count(kind, "ip", subject["ip"], month_ago) >= ip_month:
+    if _count(kind, "ip", subject["ip"], month_ago) >= month_limit:
         blocked("С вашего адреса лимит демо исчерпан на этот месяц. Напишите нам — поможем.")
-    if _count(kind, "ip", subject["ip"], day_ago) >= ip_day:
+    if _count(kind, "ip", subject["ip"], day_ago) >= day_limit:
         blocked("С вашего адреса сегодня лимит демо исчерпан. Попробуйте завтра.")
+    if subject.get("fp"):
+        if _count(kind, "fp", subject["fp"], month_ago) >= month_limit:
+            blocked("Лимит демо на это устройство исчерпан. Создайте аккаунт — там лимиты выше.")
+        if _count(kind, "fp", subject["fp"], day_ago) >= day_limit:
+            blocked("Демо на этом устройстве уже использовано. Создайте аккаунт или повторите через 24 часа.")
     if db.demo_events.count_documents({"kind": kind, "created_at": {"$gte": hour_ago}}) >= g_hour:
         blocked("Демо перегружено — попробуйте через час.")
     return subject
@@ -438,6 +447,7 @@ def record_demo_event(subject: dict[str, str], kind: str, cost: float = 0.0, job
         "type": subject.get("type", "anon"),
         "cookie_id": subject.get("cookie_id", ""),
         "ip": subject.get("ip", ""),
+        "fp": subject.get("fp", ""),
         "user_id": subject.get("user_id", ""),
         "kind": kind,
         "cost_rub": cost,
