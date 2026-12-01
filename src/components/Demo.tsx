@@ -205,7 +205,11 @@ export function Demo() {
   const toQuestions = () => {
     if (title.trim().length < 2) { toast.error("Укажите название товара"); return; }
     if (!category) { toast.error("Выберите категорию"); return; }
-    setAnswers(questions.map(() => ({ choice: "", text: "" } as Answer)));
+    setAnswers((prev) =>
+      prev.length === questions.length
+        ? prev
+        : questions.map(() => ({ choice: "", text: "" } as Answer)),
+    );
     setStep(3);
   };
 
@@ -359,6 +363,7 @@ export function Demo() {
                   className="field"
                 >
                   <option value="">Выберите категорию</option>
+                  <option value="other">Другое / не нашёл</option>
                   {groups.map((g) => (
                     <optgroup key={g.code} label={g.name}>
                       {g.items.map((it) => (

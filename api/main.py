@@ -571,6 +571,17 @@ class AnalyzeRequest(BaseModel):
     image_b64: str = Field(min_length=100, max_length=14_000_000)
 
 
+def _as_list(value: Any) -> list[str]:
+    """Модель иногда возвращает строку вместо списка — нормализуем."""
+    if isinstance(value, str):
+        items = [value]
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = []
+    return [str(i).strip()[:60] for i in items if str(i).strip()][:6]
+
+
 def _vision_describe(image_b64: str) -> dict[str, Any]:
     """Отправляет фото в текстовую модель (она мультимодальная) и парсит JSON."""
     doc = db.prompts.find_one({"code": "image_analyze"}) or {}
@@ -599,7 +610,7 @@ def _vision_describe(image_b64: str) -> dict[str, Any]:
         data=json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with urllib.request.urlopen(req, timeout=90) as resp:
         data = json.loads(resp.read().decode())
     content = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
     text = content.strip()
@@ -638,12 +649,19 @@ def _vision_describe(image_b64: str) -> dict[str, Any]:
         "title": str(parsed.get("title", ""))[:80],
         "description": str(parsed.get("description", ""))[:800],
         "category": cat,
-        "attributes": [str(a)[:60] for a in (parsed.get("attributes") or [])][:6],
+        "attributes": _as_list(parsed.get("attributes")),
     }
+
+
+ANALYZE_LIMIT_PER_HOUR = 60
 
 
 @app.post("/api/demo/analyze")
 def demo_analyze(req: AnalyzeRequest) -> dict[str, Any]:
+    hour_ago = datetime.fromtimestamp(now().timestamp() - 3600, timezone.utc)
+    if db.analysis.count_documents({"created_at": {"$gte": hour_ago}}) >= ANALYZE_LIMIT_PER_HOUR:
+        raise HTTPException(status_code=429, detail="Слишком много анализов за час — попробуйте позже")
+    db.analysis.insert_one({"created_at": now(), "len": len(req.image_b64)})
     try:
         return {"ok": True, **_vision_describe(req.image_b64)}
     except urllib.error.HTTPError as exc:
