@@ -11,7 +11,7 @@ cd "$DIR/api"
 # SMTP-доступы (если файл есть): SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS/SMTP_FROM
 if [ -f "$HOME/.local/state/wg/smtp.env" ]; then set -a; . "$HOME/.local/state/wg/smtp.env"; set +a; fi
 [ -f "$HOME/.local/state/wg/admin.token" ] && export VITRINA_ADMIN_TOKEN="$(cat "$HOME/.local/state/wg/admin.token")"
-setsid env -u PYTHONPATH -u VIRTUAL_ENV -u PYTHONHOME TRUST_PROXY=1 ./.venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=10.10.10.1 >> /tmp/vitrina-api.log 2>&1 &
+setsid env -u PYTHONPATH -u VIRTUAL_ENV -u PYTHONHOME TRUST_PROXY=1 ./.venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=10.10.10.1 --no-server-header >> /tmp/vitrina-api.log 2>&1 &
 echo "API:   http://192.168.51.189:8000/api/health"
 
 if [ "$MODE" = "dev" ]; then

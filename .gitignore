@@ -33,3 +33,7 @@ api/.admin_token
 src/har/*.har
 src/har/*.jsonl
 src/har/fabula_prompts.json
+
+# сгенерированные демо-картинки (создаются воркером, не коммитим)
+public/img/demo_*.webp
+public/img/demo_*.png
