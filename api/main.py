@@ -409,6 +409,11 @@ def demo_worker(job_id: str, req: DemoRequest) -> None:
         _log_private("/tmp/vitrina-provider.log",
                      f"{now().isoformat()} FALLBACK job={job_id} attempts={attempts}\n")
 
+    if image_url:
+        # генерация удалась: пометки bad_image/ref_write_failed/worker_error не должны
+        # висеть в успешном задании (фронт показывает error как статус ошибки)
+        error = ""
+
     doc = db.jobs.find_one({"job_id": job_id}) or {}
     started = doc.get("created_at") or now()
     db.jobs.update_one(
@@ -497,16 +502,32 @@ def _admin_token() -> str:
     return token
 
 
+def peer_ip(request: Request) -> str:
+    """Адрес непосредственного пира. X-Forwarded-For здесь принципиально не читаем."""
+    return request.client.host if request.client else ""
+
+
 def is_privileged(request: Request) -> bool:
-    """Админ-токен и локальная сеть — без лимитов (для тестов и админки)."""
+    """Админ-токен и — по явному разрешению — локальная сеть.
+
+    Привилегия НЕ выводится из X-Forwarded-For: заголовок присылает сам клиент,
+    и `X-Forwarded-For: 10.0.0.1` раньше давал анониму доступ к demo_reset,
+    снимал лимиты и IDOR-гейт. Поэтому LAN-обход:
+      * только при DEMO_BYPASS_LAN=1 (по умолчанию выключен);
+      * только по адресу пира, а не по заголовку;
+      * не применяется, если в запросе вообще есть forwarded-заголовки —
+        за прокси реальный адрес клиента неизвестен, а поддельный нам не нужен.
+    """
     token = request.headers.get("x-admin-token", "")
     expected = _admin_token()
     if token and expected and hmac.compare_digest(token, expected):
         return True
-    ip = client_ip(request)
-    if os.getenv("DEMO_BYPASS_LAN", "1") != "1":
+    if os.getenv("DEMO_BYPASS_LAN", "0") != "1":
         return False
-    return ip == "127.0.0.1" or ip.startswith("192.168.") or ip.startswith("10.")
+    if request.headers.get("x-forwarded-for") or request.headers.get("forwarded"):
+        return False
+    ip = peer_ip(request)
+    return ip in ("127.0.0.1", "::1") or ip.startswith("192.168.") or ip.startswith("10.")
 
 
 def _demo_cookie_header(uid: str, secure: bool) -> str:
@@ -746,7 +767,10 @@ def demo_status(job_id: str, request: Request) -> dict[str, Any]:
     if not job:
         raise HTTPException(status_code=404, detail="job not found")
     # IDOR: задача доступна только своему браузеру/аккаунту (или админу).
-    # Старые задания без cookie_id пропускаем — иначе сломается поллинг уже запущенных демо.
+    # Отпечаток (fp) владельцем НЕ считается: UA/Accept-Language одинаковы у всех
+    # с тем же браузером, и запрос без куки проходил гейт. Только cookie или user_id.
+    # Старые задания без cookie_id/user_id пропускаем — иначе сломается поллинг уже
+    # запущенных демо.
     if not is_privileged(request):
         user = auth_mod.current_user(request)
         owner_user = job.get("user_id") or ""
@@ -758,13 +782,7 @@ def demo_status(job_id: str, request: Request) -> dict[str, Any]:
                 raise HTTPException(status_code=404, detail="job not found")
         elif owner_cookie:
             uid = _verify(request.cookies.get("vdid"))
-            same_cookie = bool(uid and uid == owner_cookie)
-            ua = request.headers.get("user-agent", "")
-            lang = request.headers.get("accept-language", "")
-            platform = request.headers.get("sec-ch-ua-platform", "")
-            fp = hashlib.sha1(f"{ua}|{lang}|{platform}".encode()).hexdigest()[:16]
-            same_fp = bool(job.get("fp") and fp == job.get("fp"))
-            if not (same_cookie or same_fp):
+            if not (uid and uid == owner_cookie):
                 raise HTTPException(status_code=404, detail="job not found")
 
     elapsed = (now() - job["created_at"]).total_seconds()
@@ -858,7 +876,11 @@ def prompt_update(code: str, payload: dict[str, Any], x_admin_token: str | None 
 
 
 @app.post("/api/prompts/render")
-def prompt_render(req: RenderRequest) -> dict[str, Any]:
+def prompt_render(req: RenderRequest, x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+    """Рендер шаблона с подстановкой. Только админ: ответ содержит текст шаблона,
+    а GET /api/prompts закрыт тем же гейтом — публично светить IP проекта нельзя.
+    Фронтенд эндпоинт не использует."""
+    admin_guard(x_admin_token)
     doc = db.prompts.find_one({"code": req.code}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="prompt not found")
@@ -1127,17 +1149,19 @@ def demo_analyze(req: AnalyzeRequest, request: Request, response: Response) -> d
             detail="Фото не распознано — нужен JPEG, PNG или WEBP до 10 МБ",
         ) from exc
     subject = check_demo_limit(request, response, "analyze")
-    record_demo_event(subject, "analyze", cost=0.01)
     hour_ago = datetime.fromtimestamp(now().timestamp() - 3600, timezone.utc)
     if db.analysis.count_documents({"created_at": {"$gte": hour_ago}}) >= ANALYZE_LIMIT_PER_HOUR:
         raise HTTPException(status_code=429, detail="Слишком много анализов за час — попробуйте позже")
-    db.analysis.insert_one({"created_at": now(), "len": len(req.image_b64)})
     try:
-        return {"ok": True, **_vision_describe(req.image_b64)}
+        result = _vision_describe(req.image_b64)
     except urllib.error.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Модель ответила {exc.code}") from exc
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=502, detail=f"Не удалось разобрать фото: {type(exc).__name__}") from exc
+    # квоту списываем только после успешного ответа модели: иначе 429/502 съедал лимит
+    record_demo_event(subject, "analyze", cost=0.01)
+    db.analysis.insert_one({"created_at": now(), "len": len(req.image_b64)})
+    return {"ok": True, **result}
 
 # --- картинки: всегда из public/img, чтобы свежие генерации были доступны сразу ---
 PUBLIC_IMG = Path(__file__).resolve().parent.parent / "public" / "img"
