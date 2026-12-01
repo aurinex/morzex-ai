@@ -289,4 +289,9 @@ def resend_verification(request: Request) -> dict[str, Any]:
 
 @router.get("/config")
 def auth_config() -> dict[str, Any]:
-    return {"telegram": bool(os.getenv("TELEGRAM_LOGIN_BOT_TOKEN", "")), "telegram_bot": os.getenv("TELEGRAM_LOGIN_BOT_USERNAME", "")}
+    email_ready = bool(os.getenv("SMTP_HOST") and os.getenv("SMTP_USER") and os.getenv("SMTP_PASS"))
+    return {
+        "telegram": bool(os.getenv("TELEGRAM_LOGIN_BOT_TOKEN", "")),
+        "telegram_bot": os.getenv("TELEGRAM_LOGIN_BOT_USERNAME", ""),
+        "email": email_ready,
+    }

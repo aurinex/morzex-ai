@@ -152,6 +152,11 @@ export const api = {
     return body as { ok: boolean; user: { id: string; email: string; name: string } };
   },
   logout: async () => { await fetch("/api/auth/logout", { method: "POST" }); },
+  authConfig: async () => {
+    const res = await fetch("/api/auth/config");
+    if (!res.ok) return { email: false, telegram: false };
+    return (await res.json()) as { email: boolean; telegram: boolean; telegram_bot?: string };
+  },
   verifyEmail: async (token: string) => {
     const res = await fetch(`/api/auth/verify?token=${encodeURIComponent(token)}`);
     const body = await res.json().catch(() => ({}));
