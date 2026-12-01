@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { IconRefresh, IconSearch } from "@tabler/icons-react";
+import { IconEye, IconEyeOff, IconRefresh, IconSearch } from "@tabler/icons-react";
 
 const KEY = "vitrina-admin-token";
 type Tab = "leads" | "jobs" | "styles" | "prompts" | "content";
@@ -32,6 +32,9 @@ export function Admin() {
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState("");
   const [selectedName, setSelectedName] = useState("");
+  const [showToken, setShowToken] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -90,17 +93,46 @@ export function Admin() {
     catch { toast.error("Не удалось запустить"); }
   };
 
+  const submitGate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token.trim()) { setAuthError("Введите токен доступа"); return; }
+    setAuthLoading(true);
+    setAuthError("");
+    try {
+      await call("/api/admin/session", {}, token);
+      localStorage.setItem(KEY, token);
+      setAuthed(true);
+    } catch {
+      setAuthError("Неверный токен — проверьте и попробуйте снова");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   if (!authed) {
     return (
       <div className="grid min-h-screen place-items-center bg-bg px-6">
-        <form onSubmit={(e) => { e.preventDefault(); localStorage.setItem(KEY, token); call("/api/admin/session", {}, token).then(() => setAuthed(true)).catch(() => toast.error("Неверный токен")); }}
-          className="w-full max-w-sm rounded-lg border border-border bg-surface p-6">
+        <form onSubmit={submitGate} className="w-full max-w-sm rounded-lg border border-border bg-surface p-6">
+          <a href="/" className="mb-4 inline-flex items-center gap-1.5 text-[0.8125rem] text-fg-muted transition-colors hover:text-fg">← На главную</a>
           <p className="eyebrow">morzex</p>
           <h1 className="display-md mt-2 text-fg">Админка</h1>
-          <p className="mt-1 text-[0.8125rem] text-fg-muted">Введите токен доступа.</p>
-          <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="admin token" type="password" autoFocus
-            className="mt-5 h-11 w-full rounded-sm border border-border bg-bg px-3 text-sm text-fg focus:border-accent-line focus:outline-none" />
-          <button className="btn btn-primary mt-3 w-full">Войти</button>
+          <p className="mt-1 text-[0.8125rem] text-fg-muted">Введите токен доступа, чтобы управлять контентом.</p>
+          <label htmlFor="admin-token" className="mt-5 block text-[0.75rem] font-medium text-fg-muted">Токен доступа</label>
+          <div className="relative mt-1.5">
+            <input id="admin-token" value={token} onChange={(e) => setToken(e.target.value)} autoFocus
+              type={showToken ? "text" : "password"} placeholder="Введите токен" aria-invalid={!!authError}
+              disabled={authLoading}
+              className={`h-11 w-full rounded-sm border bg-bg px-3 pr-11 text-sm text-fg placeholder:text-fg-subtle focus:outline-none disabled:opacity-60 ${authError ? "border-danger focus:border-danger" : "border-border focus:border-accent-line"}`} />
+            <button type="button" onClick={() => setShowToken((v) => !v)}
+              aria-label={showToken ? "Скрыть токен" : "Показать токен"}
+              className="absolute right-0.5 top-0.5 grid size-10 place-items-center rounded-sm text-fg-subtle transition-colors hover:text-fg">
+              {showToken ? <IconEyeOff size={17} stroke={1.7} /> : <IconEye size={17} stroke={1.7} />}
+            </button>
+          </div>
+          {authError && <p role="alert" className="mt-2 text-[0.75rem] text-danger">{authError}</p>}
+          <button disabled={authLoading} className="btn btn-primary mt-3 w-full disabled:opacity-60">
+            {authLoading ? <><IconRefresh size={16} className="animate-spin" /> Проверяем…</> : "Войти"}
+          </button>
         </form>
       </div>
     );
