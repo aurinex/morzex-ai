@@ -16,6 +16,7 @@ import { Pricing } from "@/components/Pricing";
 import { Faq } from "@/components/Faq";
 import { Footer } from "@/components/Footer";
 import { Admin } from "@/components/Admin";
+import { Privacy } from "@/components/Privacy";
 
 type Theme = "dark" | "light";
 
@@ -35,6 +36,11 @@ export default function App() {
 
   const path = window.location.pathname.replace(/\/+$/, "");
 
+
+  if (path === "/privacy") {
+    return (<><Privacy /><Toaster theme={theme} position="bottom-right"
+      toastOptions={{ style: { background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" } }} /></>);
+  }
 
   if (path === "/admin") {
     return (

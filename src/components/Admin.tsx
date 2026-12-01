@@ -125,7 +125,7 @@ export function Admin() {
               className={`h-11 w-full rounded-sm border bg-bg px-3 pr-11 text-sm text-fg placeholder:text-fg-subtle focus:outline-none disabled:opacity-60 ${authError ? "border-danger focus:border-danger" : "border-border focus:border-accent-line"}`} />
             <button type="button" onClick={() => setShowToken((v) => !v)}
               aria-label={showToken ? "Скрыть токен" : "Показать токен"}
-              className="absolute right-0.5 top-0.5 grid size-10 place-items-center rounded-sm text-fg-subtle transition-colors hover:text-fg">
+              className="absolute right-0 top-0.5 grid size-11 place-items-center rounded-sm text-fg-subtle transition-colors hover:text-fg">
               {showToken ? <IconEyeOff size={17} stroke={1.7} /> : <IconEye size={17} stroke={1.7} />}
             </button>
           </div>
