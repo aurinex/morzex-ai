@@ -97,7 +97,7 @@ export function Demo() {
 
   return (
     <section id="demo" className="border-y border-border bg-bg-deep" style={{ paddingBlock: "var(--section-y)" }}>
-      <div className="container-x grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
+      <div className="container-x grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-14">
         <div>
           <span className="sticker">демо</span>
           <h2 className="display-md mt-3 text-fg">Проверьте прямо здесь</h2>
@@ -106,7 +106,7 @@ export function Demo() {
             {[
               { icon: "без регистрации", cls: "border-none text-fg-muted" },
               { icon: "без оплаты", cls: "border-none text-fg-muted" },
-              { icon: "≈40 секунд", cls: "bg-accent text-white" },
+              { icon: "≈40 секунд", cls: "bg-accent text-ink" },
             ].map((b) => (
               <li key={b.icon} className={`chip ${b.cls}`}>{b.icon}</li>
             ))}
@@ -161,7 +161,7 @@ export function Demo() {
           <p className="mt-3 font-mono text-[0.6562rem] uppercase tracking-[0.1em] text-fg/45">одна генерация · результат — ИИ</p>
         </div>
 
-        <div className="rounded-lg bg-surface p-4">
+        <div className="rounded-lg bg-surface p-4 lg:mx-auto lg:max-w-[32rem]">
           <div className="flex items-center justify-between gap-3">
             <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-fg-subtle">{job?.status === "done" ? "Результат" : "Очередь"}</p>
             <span className="font-mono text-[0.6875rem] text-fg-subtle">{job?.elapsed ? `${job.status === "done" ? "готово за" : "прошло"} ${job.elapsed.toFixed(0)} с` : "—"}</span>
@@ -175,18 +175,11 @@ export function Demo() {
             <span className="font-mono text-fg-subtle">{job ? `${pct}%` : ""}</span>
           </div>
 
-          <div className="mt-4 overflow-hidden rounded-md bg-bg-deep">
+          <div className="mt-4 overflow-hidden rounded-md bg-bg-deep aspect-[3/4.5] lg:aspect-auto lg:h-[20rem]">
             {job?.image ? (
-              <>
-                <img src={job.image} alt={job.product} className="aspect-[3/4.5] w-full object-cover" />
-                {job.cached && (
-                  <p className="border-t border-border bg-surface-2 px-3 py-1.5 text-[0.6875rem] text-fg-subtle">
-                    Провайдер не ответил — показан похожий результат из кэша
-                  </p>
-                )}
-              </>
+              <img src={job.image} alt={job.product} className="h-full w-full object-contain" />
             ) : (
-              <div className="relative grid aspect-[3/4.5] place-items-center px-6 text-center">
+              <div className="relative grid h-full w-full place-items-center px-6 text-center">
                 <img src="/img/s01.webp" alt="Пример результата" className="absolute inset-0 size-full object-cover opacity-25" />
                 <div className="relative">
                   <IconBolt size={26} stroke={1.4} className="mx-auto text-fg-muted" />
@@ -197,6 +190,11 @@ export function Demo() {
               </div>
             )}
           </div>
+          {job?.image && job.cached && (
+            <p className="mt-2 rounded-md border border-border bg-surface-2 px-3 py-1.5 text-[0.6875rem] text-fg-subtle">
+              Провайдер не ответил — показан похожий результат из кэша
+            </p>
+          )}
 
           {job?.image && (
             <div className="mt-3 flex flex-wrap gap-2">
