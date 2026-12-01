@@ -6,7 +6,11 @@ import hmac
 import os
 import re
 import secrets
+import smtplib
+import ssl
 import time
+from email.message import EmailMessage
+from email.utils import formataddr
 from datetime import datetime, timezone
 from typing import Any
 
@@ -30,6 +34,55 @@ SESSION_COOKIE = "vsid"
 SESSION_DAYS = 30
 PBKDF2_ROUNDS = 210_000
 EMAIL_RX = re.compile(r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$")
+APP_BASE_URL = os.getenv("APP_BASE_URL", "https://morzex.online").rstrip("/")
+VERIFY_TTL = 24 * 3600
+
+
+def send_email(to: str, subject: str, text: str) -> bool:
+    """SMTP из env (Яндекс 360 / любой). Без настроек — пишем письмо в лог."""
+    host = os.getenv("SMTP_HOST", "")
+    user = os.getenv("SMTP_USER", "")
+    password = os.getenv("SMTP_PASS", "")
+    sender = os.getenv("SMTP_FROM", user or "no-reply@morzex.online")
+    if not host or not user or not password:
+        with open("/tmp/vitrina-email.log", "a") as fh:
+            fh.write(f"{now().isoformat()} TO={to} SUBJECT={subject}\n{text}\n---\n")
+        return False
+    msg = EmailMessage()
+    msg["From"] = formataddr(("morzex", sender))
+    msg["To"] = to
+    msg["Subject"] = subject
+    msg.set_content(text)
+    port = int(os.getenv("SMTP_PORT", "465"))
+    try:
+        if port == 465:
+            with smtplib.SMTP_SSL(host, port, context=ssl.create_default_context(), timeout=20) as smtp:
+                smtp.login(user, password)
+                smtp.send_message(msg)
+        else:
+            with smtplib.SMTP(host, port, timeout=20) as smtp:
+                smtp.starttls(context=ssl.create_default_context())
+                smtp.login(user, password)
+                smtp.send_message(msg)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        with open("/tmp/vitrina-email.log", "a") as fh:
+            fh.write(f"{now().isoformat()} SEND_FAIL {type(exc).__name__}: {exc} TO={to}\n")
+        return False
+
+
+def issue_verify_token(user_id: str, email: str) -> str:
+    token = secrets.token_urlsafe(32)
+    users.update_one({"_id": user_id}, {"$set": {
+        "verify_hash": hashlib.sha256(token.encode()).hexdigest(),
+        "verify_expires": datetime.fromtimestamp(time.time() + VERIFY_TTL, timezone.utc),
+    }})
+    link = f"{APP_BASE_URL}/verify?token={token}"
+    send_email(email, "Подтвердите почту — morzex", (
+        "Здравствуйте!\n\nПодтвердите адрес почты, чтобы пользоваться кабинетом и оплатой:\n"
+        f"{link}\n\nСсылка действует 24 часа. Если вы не регистрировались — просто проигнорируйте письмо."
+    ))
+    return link
 
 
 def now() -> datetime:
@@ -100,6 +153,7 @@ def current_user(request: Request) -> dict[str, Any] | None:
         "name": user.get("name", ""),
         "telegram": user.get("telegram", ""),
         "plan": user.get("plan", "free"),
+        "email_verified": bool(user.get("email_verified")),
         "created_at": user.get("created_at"),
     }
 
@@ -131,8 +185,9 @@ def register(data: RegisterIn, request: Request, response: Response) -> dict[str
     users.insert_one({
         "_id": uid, "email": email, "name": data.name.strip(),
         "password": hash_password(data.password), "plan": "free",
-        "created_at": now(), "demo_used": 0,
+        "created_at": now(), "demo_used": 0, "email_verified": False,
     })
+    issue_verify_token(uid, email)
     start_session(response, uid, is_secure(request))
     return {"ok": True, "user": {"id": uid, "email": email, "name": data.name.strip(), "plan": "free"}}
 
@@ -199,6 +254,37 @@ def telegram_login(data: TelegramIn, request: Request, response: Response) -> di
         user = users.find_one({"_id": uid})
     start_session(response, user["_id"], is_secure(request))
     return {"ok": True, "user": {"id": user["_id"], "name": user.get("name", ""), "telegram": data.username, "plan": user.get("plan", "free")}}
+
+
+@router.get("/verify")
+def verify_email(token: str) -> dict[str, Any]:
+    h = hashlib.sha256(token.encode()).hexdigest()
+    user = users.find_one({"verify_hash": h})
+    if not user:
+        raise HTTPException(status_code=400, detail="Ссылка недействительна или уже использована")
+    exp = user.get("verify_expires")
+    if exp and exp.replace(tzinfo=timezone.utc) < now():
+        raise HTTPException(status_code=400, detail="Срок действия ссылки истёк — запросите новую")
+    users.update_one({"_id": user["_id"]}, {
+        "$set": {"email_verified": True},
+        "$unset": {"verify_hash": "", "verify_expires": ""},
+    })
+    return {"ok": True, "email": user.get("email", "")}
+
+
+@router.post("/resend")
+def resend_verification(request: Request) -> dict[str, Any]:
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Не авторизован")
+    if user.get("email_verified"):
+        return {"ok": True, "already": True}
+    rate_limit(request, "resend", 5, 3600)
+    doc = users.find_one({"_id": user["id"]}) or {}
+    if not doc.get("email"):
+        raise HTTPException(status_code=400, detail="У аккаунта нет email")
+    issue_verify_token(user["id"], doc["email"])
+    return {"ok": True}
 
 
 @router.get("/config")

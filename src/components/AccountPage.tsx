@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { IconLogout, IconSparkles } from "@tabler/icons-react";
 import { api } from "@/lib/api";
 
-type User = { id: string; email: string; name: string; plan: string };
+type User = { id: string; email: string; name: string; plan: string; email_verified?: boolean };
 type Gen = { job_id: string; product: string; image: string; created_at: string };
 
 export function AccountPage() {
@@ -21,6 +21,16 @@ export function AccountPage() {
 
   const logout = async () => { await api.logout(); window.location.href = "/"; };
 
+  const resend = async () => {
+    try {
+      const r = await api.resendVerification();
+      if (r.already) { setUser((u) => (u ? { ...u, email_verified: true } : u)); return; }
+      alert("Письмо отправлено — проверьте почту и папку «Спам».");
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Не удалось отправить письмо");
+    }
+  };
+
   if (loading) return <div className="grid min-h-screen place-items-center bg-bg text-fg-muted">Загружаем кабинет…</div>;
 
   return (
@@ -36,6 +46,15 @@ export function AccountPage() {
         <span className="sticker">кабинет</span>
         <h1 className="display-md mt-3">{user?.name || user?.email}</h1>
         <p className="mt-1 text-[0.875rem] text-fg-muted">{user?.email} · тариф: <b className="text-fg">{user?.plan === "free" ? "Бесплатный" : user?.plan}</b></p>
+
+        {user && !user.email_verified && (
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border-2 border-ink bg-accent-2/15 p-4">
+            <p className="text-[0.875rem] text-fg">
+              Почта не подтверждена — подтвердите, чтобы оплачивать и получать письма.
+            </p>
+            <button onClick={resend} className="btn btn-primary btn-sm">Отправить письмо ещё раз</button>
+          </div>
+        )}
 
         <div className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
           <section className="rounded-md border-2 border-ink bg-surface p-5 shadow-[5px_5px_0_var(--ink)]">

@@ -152,6 +152,18 @@ export const api = {
     return body as { ok: boolean; user: { id: string; email: string; name: string } };
   },
   logout: async () => { await fetch("/api/auth/logout", { method: "POST" }); },
+  verifyEmail: async (token: string) => {
+    const res = await fetch(`/api/auth/verify?token=${encodeURIComponent(token)}`);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof body?.detail === "string" ? body.detail : "Не удалось подтвердить почту");
+    return body as { ok: boolean; email: string };
+  },
+  resendVerification: async () => {
+    const res = await fetch("/api/auth/resend", { method: "POST" });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof body?.detail === "string" ? body.detail : "Не удалось отправить письмо");
+    return body as { ok: boolean; already?: boolean };
+  },
   me: async () => {
     const res = await fetch("/api/auth/me");
     if (res.status === 401) return null;

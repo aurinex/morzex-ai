@@ -20,6 +20,7 @@ import { Privacy } from "@/components/Privacy";
 import { CookieNotice } from "@/components/CookieNotice";
 import { AuthPage } from "@/components/AuthPage";
 import { AccountPage } from "@/components/AccountPage";
+import { VerifyPage } from "@/components/VerifyPage";
 
 type Theme = "dark" | "light";
 
@@ -46,6 +47,10 @@ export default function App() {
 
   if (path === "/register") {
     return (<><AuthPage mode="register" /><Toaster theme={theme} position="bottom-right" /></>);
+  }
+
+  if (path === "/verify") {
+    return (<><VerifyPage /><Toaster theme={theme} position="bottom-right" /></>);
   }
 
   if (path === "/account") {
