@@ -9,6 +9,7 @@ export function Styles() {
   const [active, setActive] = useState("");
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(1100);
+  const [fade, setFade] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const dragX = useRef<number | null>(null);
 
@@ -26,6 +27,13 @@ export function Styles() {
   const current = styles[index];
   const total = useMemo(() => groups.reduce((n, g) => n + g.styles.length, 0), [groups]);
 
+  // предзагрузка превью активной группы — чтобы первый свайп был плавным
+  useEffect(() => {
+    styles.forEach((st) => {
+      if (st.preview) { const im = new Image(); im.decoding = "async"; im.src = st.preview; }
+    });
+  }, [styles]);
+
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -42,8 +50,13 @@ export function Styles() {
   }, [styles.length]);
 
   const pickGroup = (code: string) => {
-    setActive(code);
-    setIndex(0);
+    if (code === active) return;
+    setFade(true);
+    window.setTimeout(() => {
+      setActive(code);
+      setIndex(0);
+      requestAnimationFrame(() => setFade(false));
+    }, 170);
   };
 
   const tryStyle = () => {
@@ -57,13 +70,10 @@ export function Styles() {
 
   // размеры карточек от ширины сцены
   const mainW = Math.min(400, Math.max(220, width * 0.3));
-  const side1W = mainW * 0.72;
-  const side2W = mainW * 0.6;
   const gap = Math.max(10, mainW * 0.05);
-  const rawX1 = (mainW + side1W) / 2 + gap;
-  const rawX2 = rawX1 + (side1W + side2W) / 2 + gap;
-  // вписываем крайние карточки в ширину сцены
-  const fit = Math.min(1, (width / 2 - 6) / (rawX2 + side2W / 2));
+  const rawX1 = mainW * (0.5 + 0.72 / 2) + gap;
+  const rawX2 = rawX1 + mainW * ((0.72 + 0.58) / 2) + gap;
+  const fit = Math.min(1, (width / 2 - 6) / (rawX2 + mainW * 0.29));
   const x1 = rawX1 * fit;
   const x2 = rawX2 * fit;
   const showFar = width >= 560;
@@ -102,6 +112,7 @@ export function Styles() {
         <div
           ref={stageRef}
           className="styles-stage mt-6"
+          style={{ opacity: fade ? 0 : 1, transition: "opacity 0.17s ease" }}
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
@@ -129,31 +140,33 @@ export function Styles() {
             const n = styles.length;
             if (delta > n / 2) delta -= n;
             if (delta < -n / 2) delta += n;
-            if (Math.abs(delta) > OFFSET_VISIBLE) return null;
-            const abs = Math.abs(delta);
-            if (abs === 2 && !showFar) return null;
-            const scale = abs === 0 ? 1 : abs === 1 ? 0.72 : 0.6;
-            const x = Math.sign(delta) * (abs === 1 ? x1 : x2);
-            const rot = delta === 0 ? 0 : delta < 0 ? 22 : -22;
-            const cardW = mainW * scale;
+            const abs = Math.min(Math.abs(delta), 3);
+            const hiddenByWidth = abs === 2 && !showFar;
+            const visible = Math.abs(delta) <= OFFSET_VISIBLE && !hiddenByWidth;
+            const scale = abs === 0 ? 1 : abs === 1 ? 0.72 : abs === 2 ? 0.58 : 0.45;
+            const dir = delta === 0 ? 0 : Math.sign(delta);
+            const x = abs === 0 ? 0 : abs === 1 ? x1 : x2 * (abs === 2 ? 1 : 1.25);
+            const rot = abs === 0 ? 0 : dir < 0 ? 22 : -22;
+            const z = abs === 0 ? 0 : abs === 1 ? -70 : abs === 2 ? -160 : -240;
             return (
               <div
                 key={s.code}
                 className="styles-card"
                 onClick={() => (delta === 0 ? tryStyle() : go(delta))}
                 style={{
-                  width: cardW,
-                  height: cardW * 1.42,
-                  transform: `translate(-50%, -50%) translateX(${x}px) translateZ(${abs === 0 ? 0 : abs === 1 ? -70 : -160}px) rotateY(${rot}deg)`,
-                  zIndex: 10 - abs,
-                  opacity: abs === 2 ? 0.55 : 1,
+                  width: mainW,
+                  height: mainW * 1.42,
+                  transform: `translate(-50%, -50%) translateX(${dir * x}px) translateZ(${z}px) rotateY(${rot}deg) scale(${scale})`,
+                  zIndex: visible ? 10 - abs : 0,
+                  opacity: visible ? 1 : 0,
+                  pointerEvents: visible ? "auto" : "none",
                   filter: abs === 0 ? "none" : `brightness(${abs === 1 ? 0.7 : 0.45})`,
                 }}
                 aria-current={delta === 0 ? "true" : undefined}
-                aria-hidden={abs !== 0}
+                aria-hidden={!visible}
               >
                 {s.preview ? (
-                  <img src={s.preview} alt={s.name} draggable={false} loading="lazy" />
+                  <img src={s.preview} alt={s.name} draggable={false} loading={abs <= 1 ? "eager" : "lazy"} decoding="async" />
                 ) : (
                   <div className="grid size-full place-items-center font-mono text-[0.625rem] uppercase tracking-wider text-fg-subtle">превью</div>
                 )}
@@ -164,7 +177,7 @@ export function Styles() {
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <p aria-live="polite" className="font-display text-[1.125rem] font-bold text-fg">
+            <p key={current?.code} aria-live="polite" className="style-name font-display text-[1.125rem] font-bold text-fg">
               {current?.name ?? "—"}
             </p>
             <div className="mt-2 flex items-center gap-3">
