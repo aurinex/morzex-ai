@@ -130,7 +130,7 @@ export function Demo() {
   const timer = useRef<number | null>(null);
   // Лимит «одно демо на браузер»: читаем флаг при монтировании.
   // В рамках текущей сессии повторная генерация разрешена.
-  const [exhausted] = useState(() => localStorage.getItem(USED_KEY) === "1");
+  const [exhausted, setExhausted] = useState(() => localStorage.getItem(USED_KEY) === "1");
 
   useEffect(() => {
     api.categories().then((r) => setGroups(r.items)).catch(() => setGroups([]));
@@ -160,6 +160,18 @@ export function Demo() {
     [catItems, category],
   );
   const questions = selectedCat?.questions ?? [];
+
+  const resetLimit = async () => {
+    try {
+      const r = await api.demoReset();
+      localStorage.removeItem(USED_KEY);
+      setExhausted(false);
+      setLimitMsg("");
+      toast.success(`Лимит сброшен (удалено записей: ${r.removed})`);
+    } catch {
+      toast.error("Не удалось сбросить лимит");
+    }
+  };
 
   const resetToStart = () => {
     setStep(1);
@@ -583,6 +595,9 @@ export function Demo() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="sticker">демо</span>
             <span className="font-mono text-[0.66rem] uppercase tracking-[0.14em] text-fg-subtle">4 шага · ≈40 секунд</span>
+            <button onClick={resetLimit} className="ml-auto rounded-sm border border-dashed border-fg/30 px-2 py-1 font-mono text-[0.625rem] uppercase tracking-[0.1em] text-fg/50 hover:text-fg" title="Временно: сбрасывает серверный лимит демо">
+              сбросить лимит (тест)
+            </button>
           </div>
           <h2 className="display-md max-w-2xl text-fg">Соберите карточку из одного фото</h2>
           {limitMsg && (
