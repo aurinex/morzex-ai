@@ -30,9 +30,9 @@
 | GET | `/api/faq` | вопросы |
 | POST | `/api/lead` | заявка |
 | POST | `/api/demo` · GET `/api/demo/{id}` | демо-задание и прогресс |
-| GET | `/api/prompts` | промпты (9 шт.) |
-| GET/PUT | `/api/prompts/{code}` | прочитать/править шаблон |
-| POST | `/api/prompts/render` | подстановка переменных |
+| GET | `/api/prompts` | промпты (9 шт.) — только с `X-Admin-Token` |
+| GET/PUT | `/api/prompts/{code}` | прочитать/править шаблон — только с `X-Admin-Token` |
+| POST | `/api/prompts/render` | подстановка переменных — только с `X-Admin-Token` |
 
 ## Промпты в MongoDB
 
@@ -41,6 +41,7 @@
 
 ```bash
 curl -X PUT http://127.0.0.1:8000/api/prompts/card_main \
+  -H "X-Admin-Token: $(cat ~/.local/state/wg/admin.token)" \
   -H 'content-type: application/json' -d '{"template":"...новый текст..."}'
 ```
 
