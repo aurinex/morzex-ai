@@ -18,7 +18,8 @@ import { Footer } from "@/components/Footer";
 import { Admin } from "@/components/Admin";
 import { Privacy } from "@/components/Privacy";
 import { CookieNotice } from "@/components/CookieNotice";
-import { AuthPage } from "@/components/AuthPage";
+import { AuthModal } from "@/components/AuthModal";
+import { type AuthMode } from "@/lib/authBus";
 import { AccountPage } from "@/components/AccountPage";
 import { VerifyPage } from "@/components/VerifyPage";
 
@@ -39,15 +40,16 @@ export default function App() {
   useMagnetic();
 
   const path = window.location.pathname.replace(/\/+$/, "");
+  const [authMode, setAuthMode] = useState<AuthMode | null>(
+    path === "/login" ? "login" : path === "/register" ? "register" : null,
+  );
 
+  useEffect(() => {
+    const onOpen = (e: Event) => setAuthMode((e as CustomEvent<AuthMode>).detail);
+    window.addEventListener("vitrina:auth-open", onOpen);
+    return () => window.removeEventListener("vitrina:auth-open", onOpen);
+  }, []);
 
-  if (path === "/login") {
-    return (<><AuthPage mode="login" /><Toaster theme={theme} position="bottom-right" /></>);
-  }
-
-  if (path === "/register") {
-    return (<><AuthPage mode="register" /><Toaster theme={theme} position="bottom-right" /></>);
-  }
 
   if (path === "/verify") {
     return (<><VerifyPage /><Toaster theme={theme} position="bottom-right" /></>);
@@ -92,6 +94,15 @@ export default function App() {
         <Faq />
         <Footer />
       <CookieNotice />
+      <AuthModal
+        open={authMode !== null}
+        mode={authMode ?? "login"}
+        onClose={() => {
+          setAuthMode(null);
+          if (path === "/login" || path === "/register") window.history.replaceState({}, "", "/");
+        }}
+        onModeChange={setAuthMode}
+      />
       </main>
       <Toaster theme={theme} position="bottom-right"
         toastOptions={{ style: { background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" } }} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useCta } from "@/lib/useCta";
 import { IconCheck } from "@tabler/icons-react";
 import { api, money, type Plan } from "@/lib/api";
+import { CtaLink } from "@/components/CtaLink";
 
 export function Pricing() {
   const { pricing } = useCta();
@@ -40,7 +41,7 @@ export function Pricing() {
                 ))}
               </ul>
 
-              <a href={pricing} className={`btn mt-auto w-full ${p.highlight ? "btn-primary" : "btn-ghost"}`}>{p.cta}</a>
+              <CtaLink href={pricing} className={`btn mt-auto w-full ${p.highlight ? "btn-primary" : "btn-ghost"}`}>{p.cta}</CtaLink>
             </div>
           ))}
         </div>

@@ -22,6 +22,7 @@ import {
   type StyleGroup,
 } from "@/lib/api";
 import { useCta } from "@/lib/useCta";
+import { CtaLink } from "@/components/CtaLink";
 
 const USED_KEY = "vitrina-demo-used";
 const STEPS = ["Загрузка", "Форма", "Вопросы", "Результат"] as const;
@@ -593,7 +594,7 @@ export function Demo() {
                 <IconRefresh size={15} /> Сделать ещё
               </button>
             )}
-            <a href={fullSet} className="btn btn-lime btn-sm">Полный комплект</a>
+            <CtaLink href={fullSet} className="btn btn-lime btn-sm">Полный комплект</CtaLink>
           </div>
         ) : failed ? (
           <button type="button" onClick={() => { if (title.trim() && category) void generate(); else resetToStart(); }} className="btn btn-ghost btn-sm w-full">
@@ -628,7 +629,7 @@ export function Demo() {
             <div role="alert" className="rounded-md border-2 border-ink bg-accent-2/15 p-4">
               <p className="text-[0.875rem] font-semibold text-fg">{limitMsg}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <a href={pricing} className="btn btn-primary btn-sm">Посмотреть тарифы</a>
+                <CtaLink href={pricing} className="btn btn-primary btn-sm">Посмотреть тарифы</CtaLink>
                 <a href="https://t.me/morzex" target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">Написать нам</a>
                 <button onClick={() => setLimitMsg("")} className="btn btn-ghost btn-sm">Закрыть</button>
               </div>
@@ -654,7 +655,7 @@ export function Demo() {
             <p className="mx-auto mt-2 max-w-md text-[0.9rem] text-fg-muted">
               Одно демо на браузер — так очередь не забивается. Полный комплект открывает неограниченную генерацию.
             </p>
-            <a href={fullSet} className="btn btn-primary mt-5">Создать полный комплект</a>
+            <CtaLink href={fullSet} className="btn btn-primary mt-5">Создать полный комплект</CtaLink>
           </div>
         ) : (
           <div className="mt-8 card-surface p-4 sm:p-6 lg:p-8">

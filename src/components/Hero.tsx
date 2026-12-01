@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useCta } from "@/lib/useCta";
 import { IconArrowRight } from "@tabler/icons-react";
+import { CtaLink } from "@/components/CtaLink";
 
 const DECK = [
   { src: "/img/s01.webp", alt: "Сумка кожаная" },
@@ -42,7 +43,7 @@ export function Hero() {
             Для селлеров Wildberries и Ozon — комплект карточек из одного фото за ~40 секунд.
           </p> */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a href={createCard} className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></a>
+            <CtaLink href={createCard} className="btn btn-primary">Создать карточку <IconArrowRight size={17} stroke={1.8} /></CtaLink>
             <a href="#styles" className="btn btn-ghost">Посмотреть стили</a>
           </div>
           <div className="mt-6 flex flex-wrap gap-2.5">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { IconMoon, IconSun, IconUserCircle } from "@tabler/icons-react";
 import { useCta } from "@/lib/useCta";
+import { CtaLink } from "@/components/CtaLink";
 
 const LINKS = [
   { href: "#styles", label: "Стили" },
@@ -41,11 +42,11 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
             className="grid size-11 place-items-center rounded-sm border-2 border-ink bg-surface text-fg shadow-[2px_2px_0_var(--ink)] transition-transform hover:-translate-y-0.5">
             {theme === "dark" ? <IconSun size={17} stroke={1.6} /> : <IconMoon size={17} stroke={1.6} />}
           </button>
-          <a href={authed ? "/account" : "/login"}
+          <CtaLink href={authed ? "/account" : "/login"}
              className="hidden items-center gap-1.5 text-[0.875rem] text-fg-muted transition-colors hover:text-fg sm:inline-flex">
             <IconUserCircle size={17} /> {authed ? "Кабинет" : "Войти"}
-          </a>
-          <a href={createCard} className="btn btn-primary btn-sm hidden sm:inline-flex">Создать карточку</a>
+          </CtaLink>
+          <CtaLink href={createCard} className="btn btn-primary btn-sm hidden sm:inline-flex">Создать карточку</CtaLink>
           <button onClick={() => setOpen((v) => !v)} aria-label="Меню"
             className="grid size-11 place-items-center rounded-sm border border-border text-fg-muted md:hidden">
             <span className="text-lg leading-none">{open ? "×" : "≡"}</span>
@@ -59,10 +60,10 @@ export function Nav({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggl
             {LINKS.map((l) => (
               <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="border-b border-border py-3 text-sm text-fg-muted last:border-0">{l.label}</a>
             ))}
-            <a href={authed ? "/account" : "/login"} onClick={() => setOpen(false)} className="btn btn-ghost my-1">
+            <CtaLink href={authed ? "/account" : "/login"} onClick={() => setOpen(false)} className="btn btn-ghost my-1">
               {authed ? "Кабинет" : "Войти"}
-            </a>
-            <a href={createCard} onClick={() => setOpen(false)} className="btn btn-primary my-3">Создать карточку</a>
+            </CtaLink>
+            <CtaLink href={createCard} onClick={() => setOpen(false)} className="btn btn-primary my-3">Создать карточку</CtaLink>
           </div>
         </div>
       )}

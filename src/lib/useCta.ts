@@ -7,8 +7,13 @@ export function useCta() {
   const [demoAvailable, setDemoAvailable] = useState(true);
 
   useEffect(() => {
-    api.me().then((u) => setAuthed(Boolean(u))).catch(() => setAuthed(false));
-    api.demoAvailable().then((r) => setDemoAvailable(r.available)).catch(() => {});
+    const load = () => {
+      api.me().then((u) => setAuthed(Boolean(u))).catch(() => setAuthed(false));
+      api.demoAvailable().then((r) => setDemoAvailable(r.available)).catch(() => {});
+    };
+    load();
+    window.addEventListener("vitrina:auth-changed", load);
+    return () => window.removeEventListener("vitrina:auth-changed", load);
   }, []);
 
   return {
