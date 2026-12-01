@@ -60,12 +60,13 @@ export default function App() {
       <main>
         <Hero />
         <Ticker items={["6 изображений из одного фото","48 стилей","3 генерации бесплатно","40 секунд на комплект","WB · Ozon · Яндекс Маркет"]} tone="lime" />
-        <Stats />
         <Showcase />
-        <SlidesStrip />
         <Demo />
-        <Funnel />
+        <Stats />
         <Styles />
+        <Ticker items={["автоописание по фото","39 категорий","уточняющие вопросы","характеристики на плашках","3:4.5 без обрезки"]} tone="pink" reverse speed={42} compact />
+        <SlidesStrip />
+        <Funnel />
         <How />
         <Ticker items={["без дизайнера","без фотостудии","без подписки","A/B обложек","экспорт ZIP"]} tone="pink" reverse speed={38} compact />
         <Pricing />
