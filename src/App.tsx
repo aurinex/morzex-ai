@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
@@ -15,13 +15,15 @@ import { How } from "@/components/How";
 import { Pricing } from "@/components/Pricing";
 import { Faq } from "@/components/Faq";
 import { Footer } from "@/components/Footer";
-import { Admin } from "@/components/Admin";
-import { Privacy } from "@/components/Privacy";
 import { CookieNotice } from "@/components/CookieNotice";
 import { AuthModal } from "@/components/AuthModal";
 import { type AuthMode } from "@/lib/authBus";
-import { AccountPage } from "@/components/AccountPage";
-import { VerifyPage } from "@/components/VerifyPage";
+
+// Отдельные страницы грузим лениво: в первом бандле лендинга они не нужны
+const Admin = lazy(() => import("@/components/Admin").then((m) => ({ default: m.Admin })));
+const Privacy = lazy(() => import("@/components/Privacy").then((m) => ({ default: m.Privacy })));
+const AccountPage = lazy(() => import("@/components/AccountPage").then((m) => ({ default: m.AccountPage })));
+const VerifyPage = lazy(() => import("@/components/VerifyPage").then((m) => ({ default: m.VerifyPage })));
 
 type Theme = "dark" | "light";
 
@@ -52,22 +54,22 @@ export default function App() {
 
 
   if (path === "/verify") {
-    return (<><VerifyPage /><Toaster theme={theme} position="bottom-right" /></>);
+    return (<><Suspense fallback={null}><VerifyPage /></Suspense><Toaster theme={theme} position="bottom-right" /></>);
   }
 
   if (path === "/account") {
-    return (<><AccountPage /><Toaster theme={theme} position="bottom-right" /></>);
+    return (<><Suspense fallback={null}><AccountPage /></Suspense><Toaster theme={theme} position="bottom-right" /></>);
   }
 
   if (path === "/privacy") {
-    return (<><Privacy /><Toaster theme={theme} position="bottom-right"
+    return (<><Suspense fallback={null}><Privacy /></Suspense><Toaster theme={theme} position="bottom-right"
       toastOptions={{ style: { background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" } }} /></>);
   }
 
   if (path === "/admin") {
     return (
       <>
-        <Admin />
+        <Suspense fallback={null}><Admin /></Suspense>
         <Toaster theme={theme} position="bottom-right"
           toastOptions={{ style: { background: "var(--surface)", color: "var(--fg)", border: "1px solid var(--border)" } }} />
       </>

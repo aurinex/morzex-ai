@@ -44,7 +44,8 @@ export interface StyleItem {
   code: string;
   name: string;
   group: string;
-  prompt: string;
+  /** приходит только с /api/styles?full=1 (админка) */
+  prompt?: string;
   preview: string;
 }
 
@@ -101,14 +102,29 @@ async function get<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** Короткий in-memory кэш для справочников: компоненты запрашивают одни и те же данные
+ *  (Styles + Demo тянут /api/styles, StrictMode в dev дублирует эффекты). */
+const memo = new Map<string, { at: number; value: Promise<unknown> }>();
+
+function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>;
+  const value = load().catch((err: unknown) => {
+    memo.delete(key);
+    throw err;
+  });
+  memo.set(key, { at: Date.now(), value });
+  return value;
+}
+
 export const api = {
   health: () => get<{ status: string; mongo: { ok: boolean; version: string } }>("/api/health"),
-  showcase: () => get<{ items: ShowcaseItem[] }>("/api/showcase"),
-  plans: () => get<{ items: Plan[] }>("/api/plans"),
-  stats: () => get<Stats>("/api/stats"),
-  faq: () => get<{ items: FaqItem[] }>("/api/faq"),
-  styles: () => get<{ items: StyleGroup[] }>("/api/styles"),
-  categories: () => get<CategoriesResponse>("/api/categories"),
+  showcase: () => cached("showcase", 60_000, () => get<{ items: ShowcaseItem[] }>("/api/showcase")),
+  plans: () => cached("plans", 60_000, () => get<{ items: Plan[] }>("/api/plans")),
+  stats: () => cached("stats", 60_000, () => get<Stats>("/api/stats")),
+  faq: () => cached("faq", 60_000, () => get<{ items: FaqItem[] }>("/api/faq")),
+  styles: () => cached("styles", 60_000, () => get<{ items: StyleGroup[] }>("/api/styles")),
+  categories: () => cached("categories", 60_000, () => get<CategoriesResponse>("/api/categories")),
 
   analyze: async (image_b64: string) => {
     const res = await fetch("/api/demo/analyze", {
